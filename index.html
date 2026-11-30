@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.0</b> · atualizada em 27/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.1</b> · atualizada em 30/11/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1037,15 +1037,19 @@ function prazoCotacao(p){ return addDiasUteis(new Date().toISOString(), p.tipo==
 // ---------- link de cotação do fornecedor (sem login): data/suprimentos/links/<código> ----------
 const LINK_COTACAO="https://compras.institutosaovicente.com.br/cotacao.html#";
 let links={};
+const linkFalhou=new Set(); // pedido|fornecedor cuja gravação falhou (evita tentar em laço a cada redesenho)
 function prazoLink(){ const d=new Date(addDiasUteis(new Date().toISOString(),3)); d.setHours(23,59,59,0); return d.toISOString(); }
 const linkAtivo = l => l.status!=="encerrado" && Date.parse(l.expiraEm)>Date.now();
 const linksDoPedido = pid => Object.values(links).filter(l=>l.pid===pid).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
 const linkDe = (pid,fid) => linksDoPedido(pid).find(l=>l.fid===fid && linkAtivo(l)) || null;
 const itensDoLink = p => (p.itens||[]).map(i=>({descricao:i.descricao||"", unidade:i.unidade||"", quantidade:i.quantidade??"", obs:i.obs||""}));
-async function gravarLink(l){ links[l.token]=l; try{ await db.doc("data/suprimentos/links/"+l.token).set(l); return true; }catch(e){ delete links[l.token]; toast("Não foi possível gerar o link do fornecedor. Confira a conexão."); if(openId===l.pid) renderDrawer(); return false; } }
+async function gravarLink(l){ links[l.token]=l; try{ await db.doc("data/suprimentos/links/"+l.token).set(l); return true; }catch(e){ delete links[l.token]; linkFalhou.add(l.pid+"|"+l.fid); toast("Não foi possível gerar o link do fornecedor. Confira a conexão."); if(openId===l.pid) renderDrawer(); return false; } }
 function garantirLink(p,f){
-  if(!db || !f || f.impedimento) return null;
-  const ja=linkDe(p.id,f.id); if(ja) return ja;
+  if(!db || !f || f.impedimento || !(p.itens||[]).length || linkFalhou.has(p.id+"|"+f.id)) return null;
+  const ja=linkDe(p.id,f.id);
+  if(ja){ const k=L=>JSON.stringify((L||[]).map(i=>[String(i.descricao||""),String(i.unidade||""),String(i.quantidade??"")]));
+    if(k(ja.itens)===k(p.itens)) return ja;
+    const n={...ja, itens:itensDoLink(p)}; gravarLink(n); return n; }
   const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
   const l={token, pid:p.id, uid:p.uid, protocolo:p.protocolo||"", fid:f.id, fornecedor:f.nome||"", categoria:catBase(p.categoria), municipio:p.municipio||"", tipo:p.tipo||"",
     itens:itensDoLink(p), criadoEm:new Date().toISOString(), expiraEm:prazoLink(), criadoPor:meuNome||"", status:"aberto"};
@@ -1059,7 +1063,7 @@ function blocoLinks(p){
 function ligarLinks(p){
   document.querySelectorAll("[data-lcopia]").forEach(b=>b.onclick=async()=>{ const u=LINK_COTACAO+b.dataset.lcopia; try{ await navigator.clipboard.writeText(u); toast("Link copiado"); }catch(e){ prompt("Copie o link:",u); } });
   document.querySelectorAll("[data-lfim]").forEach(b=>b.onclick=async()=>{ const l=links[b.dataset.lfim]; if(!l) return; if(b.dataset.ok!=="1"){ b.dataset.ok="1"; b.textContent="Confirmar: encerrar"; return; }
-    if(await gravarLink({...l, status:"encerrado", encerradoEm:new Date().toISOString(), encerradoPor:meuNome||""})){ envioUI.msg=null; toast("Link encerrado"); renderDrawer(); } });
+    if(await gravarLink({...l, status:"encerrado", encerradoEm:new Date().toISOString(), encerradoPor:meuNome||""})){ envioUI.msg=null; if(envioUI.fid===l.fid) envioUI.fid=""; toast("Link encerrado"); renderDrawer(); } });
 }
 function msgPadrao(p, f){
   const n=p.totalItens??(p.itens||[]).length, resp=(andamento[p.id]||{}).responsavel||meuNome||"";
@@ -1105,7 +1109,7 @@ function ligarVigentes(p){ const b=$("#vigTrazer"); if(b) b.onclick=()=>trazerVi
 function ligarEnvio(p){
   ligarLinks(p);
   const sel=$("#envForn"); if(!sel) return;
-  sel.onchange=()=>{ envioUI.fid=sel.value; envioUI.msg=null; renderDrawer(); };
+  sel.onchange=()=>{ linkFalhou.delete(p.id+"|"+sel.value); envioUI.fid=sel.value; envioUI.msg=null; renderDrawer(); };
   $("#envMsg").oninput=e=>{ envioUI.msg=e.target.value; linksEnvio(p); };
   linksEnvio(p);
   $("#envXlsx").onclick=()=>baixarCotacao(p);
@@ -2548,7 +2552,8 @@ async function baixarAnexoResposta(meta, prefixo){
   if(!downloads){ toast("Download indisponível nesta visualização"); return; }
   try{ let b64=""; for(let i=0;i<meta.partes;i++){ const d=await db.doc(`${meta.base}/partes/${i}`).get(); if(!d.exists) throw 0; b64+=d.data().b64; }
     const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
-    await downloads.save({filename:`${prefixo} - ${meta.nome}`, data:u}); }
+    const nome=/pdf/i.test(meta.tipo||"") ? String(meta.nome||"proposta").replace(/[\\/:*?"<>|]/g,"_").replace(/\.pdf$/i,"")+".pdf" : meta.nome;
+    await downloads.save({filename:`${prefixo} - ${nome}`, data:u}); }
   catch(e){ if(e?.code!=="declined") toast("Não foi possível baixar a proposta"); }
 }
 async function salvarResposta(p){
@@ -2559,7 +2564,7 @@ async function salvarResposta(p){
   const faltaCond=[["prazoEntrega","cePrazo","prazo de entrega"],["validade","ceVal","validade da proposta"],["pagamento","cePag","condição de pagamento"],["frete","ceFrete","frete"]].filter(([k])=>!String(E[k]||"").trim());
   if(faltaCond.length){ faltaCond.forEach(([,id])=>$("#"+id)?.classList.add("invalid")); m.textContent=`Preencha: ${faltaCond.map(x=>x[2]).join(", ")}.`; return; }
   if(E.origem!=="reaproveitada" && !E.anexoNovo && !(E.anexo && !E.anexoRm)){ m.innerHTML='<b style="color:var(--bad)">Anexe a proposta do fornecedor em papel timbrado e assinada</b> (Regulamento de Compras, Art. 11, §2º). Use o campo 📎 acima.'; document.querySelector("#ceAnx")?.closest(".pstep")?.scrollIntoView({block:"center"}); return; }
-  const doc={fornecedor:nome, fid:(E.fid&&E.fid!=="__outro")?E.fid:"", origem:E.origem, arquivoNome:E.arquivoNome||"",
+  const doc={fornecedor:nome, fid:(E.fid&&E.fid!=="__outro")?E.fid:"", origem:E.origem==="link"?"manual":E.origem, arquivoNome:E.arquivoNome||"",
     precos:E.precos.map(v=>v==null?null:Math.round(v*10000)/10000), marcas:E.marcas.map(x=>x||""), obsItens:E.obsItens.map(x=>x||""),
     prazoEntrega:E.prazoEntrega, validade:E.validade, pagamento:E.pagamento, frete:E.frete, obs:E.obs, nItens:(p.itens||[]).length,
     cotadoEm:E.cotadoEm||new Date().toISOString(), ...(E.origemPedido?{origemPedido:E.origemPedido}:{}), anexo:E.anexoRm?null:(E.anexo||null),
@@ -3239,7 +3244,10 @@ resetForm();
       }, ()=>{}));
       subs.push(db.collection("data/suprimentos/homologacoes").onSnapshot(snap=>{ homolog={}; snap.docs.forEach(d=>homolog[d.id]=d.data()); render(); if(mapaAberto) renderMapa(); }, ()=>{}));
       subs.push(db.collection("data/suprimentos/gastos").onSnapshot(snap=>{ gastos={}; snap.docs.forEach(d=>gastos[d.id]=d.data()); atualizarSaldoViews(); }, ()=>{}));
-      subs.push(db.collection("data/suprimentos/links").onSnapshot(snap=>{ const n={}; snap.docs.forEach(d=>n[d.id]=d.data()); links=n; if(openId) renderDrawer(); }, ()=>{}));
+      subs.push(db.collection("data/suprimentos/links").onSnapshot(snap=>{ const marca=()=>openId?linksDoPedido(openId).map(l=>[l.token,l.status,l.expiraEm,l.respondidoEm].join()).join(";"):"";
+        const antes=marca(); const n={}; snap.docs.forEach(d=>n[d.id]=d.data()); links=n; if(!openId || marca()===antes) return;
+        const ids=["newStatus","newResp","newNota"], v=ids.map(i=>$("#"+i)?.value), foco=document.activeElement?.id;
+        renderDrawer(); ids.forEach((i,k)=>{ if(v[k]!==undefined && $("#"+i)) $("#"+i).value=v[k]; }); if(foco) $("#"+foco)?.focus(); }, ()=>{}));
       subs.push(db.collection("data/suprimentos/precos").onSnapshot(snap=>{
         precosIdx=snap.docs.map(d=>d.data()); precosBuckets=null; vigCache={}; render(); if(openId) renderDrawer(); completarIndicePrecos();
       }, ()=>{}));
