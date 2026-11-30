@@ -10,7 +10,7 @@ Sistema de solicitações de compras do Instituto São Vicente: do pedido da uni
 
 Desenvolvido fora do setor e publicado como página (artifact) no claude.ai. **Assumido pelo setor de desenvolvimento em 2026-11-16.**
 
-**Stack:** página única `index.html` (HTML + CSS + JS, cerca de 3.200 linhas, sem build). Bibliotecas via CDN (cópia local em `libs/`). Login, banco, downloads e leitura com IA vêm do runtime do claude.ai (`window.claude.use(...)`).
+**Stack:** página única `index.html` (HTML + CSS + JS, cerca de 3.400 linhas, sem build). Bibliotecas via CDN (cópia local em `libs/`). Login, banco, downloads e leitura com IA vêm do runtime do claude.ai (`window.claude.use(...)`).
 
 **Documentação completa:** `docs/documentacao-tecnica.md` (regras, perfis, modelo de dados, pontos de migração).
 
@@ -44,13 +44,49 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 ├── docs/
 │   ├── documentacao-tecnica.md
 │   ├── LEIA-ME-pacote.md   ← leia-me original do pacote de entrega
-│   ├── manuais/            ← Manual do Solicitante e do Assistente v3.1 (docx/pdf)
+│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.1 (pdf + fonte/)
 │   ├── exemplos/           ← cotação, mapa (xlsx) e pedido de compra (pdf)
 │   └── referencias/        ← telas, esboço do Kanban, versão retirada (link do fornecedor)
 ├── libs/                   ← supabase.min.js (usada) + demais bibliotecas do pacote (a página ainda usa CDN para elas)
 ├── dados/                  ← GITIGNORED: banco exportado, anexos reais, lista de usuários
 └── _entrega-original/      ← GITIGNORED: zip e arquivos como chegaram da desenvolvedora
 ```
+
+---
+
+## Retomar daqui (sessão encerrada em 2026-11-30)
+
+**Em produção: versão 0.5.3.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+
+### Perguntas em aberto (o usuário vai responder na próxima sessão)
+Exceção **"Fornecedor confiável"** (fornecedores-chave seguem com CND irregular; a gestora quer que as exceções acabem aos poucos):
+1. Quem libera: só a gestão (donos e marca Gestão) ou qualquer assistente?
+2. Validade padrão da liberação: fim do mês?
+3. Certidão **positiva** (com débitos) pode ser liberada? (Sugestão: não.)
+
+Proposta apresentada: botão no pedido de compra bloqueado ("Liberar como fornecedor confiável"), motivo obrigatório e validade, gravado no cadastro do fornecedor, selo no cadastro/mapa, registro no pedido de compra e no processo em PDF, lista de exceções no painel e um interruptor de dono "não aceitar mais exceções". Nunca liberar CNPJ diferente nem fornecedor impedido. Se não responder e pedir para seguir: gestão libera, até o fim do mês, positiva bloqueada.
+
+Outras para confirmar com a gestora:
+- Link emergencial vale **1 dia útil** (manual dela, aplicado na 0.5.3); antes ela havia dito 3.
+- **Concluir** fica disponível já em "Comprada", antes da entrega: está certo?
+- Contato do Setor no manual do fornecedor veio do texto dela, não verificado.
+
+### Pendente
+- Manuais do Assistente e do Solicitante **v3.2** (os v3.1 em `docs/manuais/` descrevem o claude.ai: conta Claude, arrastar cartão, "Atualizar situação", "Buscar dados", anexar planilha no envio, "Ler com o Claude", "marcar Comprada" à mão).
+- Manual do Fornecedor 1.1 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html` (`{{LOGO}}` = `LOGO_ISV_B64` do index.html; PDF gerado com Chrome headless `--print-to-pdf`).
+- Retirar o texto "leia o orçamento dele com o Claude" do mapa.
+- Não testado em produção: envio real de e-mail/WhatsApp, login de solicitante e assistente comuns, teto de saldo, anexos grandes, aparência dos PDFs.
+- Apagar o convite antigo `gerente.compras@` da tabela `convites`, se ainda constar.
+
+### Alertas operacionais
+- A partir de 01/12, CNDs emitidas em novembro viram "Atualizar" e **bloqueiam o pedido de compra**.
+- Supabase gratuito: sem backup diário e pausa após 7 dias parado. Limite de e-mails de login: 100/h (ajustado 30/11); verificações de link: 30 a cada 5 min por rede.
+- Conector Supabase do claude.ai às vezes volta para a conta pessoal (só aparece "LLMSync"): usar apenas `cmvhbcmolvolxoperdin` (Compras); nunca o `fgsxqiywncarflpbxxgm`.
+- Banco foi limpo em 30/11: restou o cadastro de um fornecedor real e 1 arquivo de certidão dele.
+- Donos: gestora, superintendente (e-mail trocado em 30/11), TI e a conta institucional. E-mails na memória local, nunca no repositório.
+
+### Testes locais
+Harness: cópia do `index.html` com stub de banco em memória (scratchpad da sessão, descartável) servida por um `http.createServer` em 127.0.0.1:8099 e dirigida pelo Chrome institucional. A camada de dados tem teste com Supabase simulado. A bateria SQL em transação desfeita foi recusada pelo usuário: não repetir sem pedir.
 
 ---
 
@@ -70,7 +106,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
   - Feito: cadastro do fornecedor na ordem dela (Razão social, fantasia, CNPJ, contato, pagamento, endereço, banco, PIX; sem regime/inscrição; sem "Buscar dados": os dados vêm do cartão CNPJ em PDF; link da consulta na Receita); seções do pedido reordenadas; botões de baixar/anexar em azul (`.btn.azul`); bloco de saldos logo abaixo do gráfico (edição só para donas, já era assim).
   - Feito (0.4.0): "Atualizar situação" virou "Devolver ou cancelar"; etapas do processo com botão Concluir; PDF paisagem do mapa.
 - **Link de cotação do fornecedor (0.5.0, 2026-11-27):** `cotacao.html#<código>`, sem login, vale 3 dias úteis, permite reenvio, exige PDF timbrado; a resposta entra sozinha no mapa (`respostas/link-<fid>`). O visitante anônimo não lê tabelas: só chama `cot_abrir`, `cot_anexo` e `cot_enviar` (migration 004), que são públicas de propósito (aviso do linter é esperado). Links ficam em `data/suprimentos/links/<código>`.
-- **Implantação para uso real: 2026-12-01.** Migration 005 (travas do link: pedido devolvido/itens alterados/resposta ajustada) precisa estar aplicada; conferir.
+- Migration 005 (travas do link) aplicada em 30/11.
 - **Pendências:** nova exportação de dados no dia da virada (importar `banco-completo.json` exige mapear os ids antigos para os novos usuários); anexos continuam em base64 dentro do banco (migrar para Storage se o volume crescer); leitura com IA exigiria função no servidor + chave da API.
 
 ---
