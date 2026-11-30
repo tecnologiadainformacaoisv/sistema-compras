@@ -56,7 +56,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ## Retomar daqui (sessão encerrada em 2026-11-30)
 
-**Em produção: versão 0.6.0.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 0.6.1.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Revisão técnica de 30/11 (os 🟡 seguem abertos)
 - ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -69,8 +69,9 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 - 💡 Comparar `obs` dos itens (JS e SQL); "Responder até" da planilha usar a validade do link; especificação na planilha da página do fornecedor; desempate pela data da 1ª resposta e aviso de fornecedor duplicado no mapa.
 
 ### Fornecedor confiável (0.6.0, 30/11)
-Libera o pedido de compra com certidão a atualizar, pendente ou vencida. Quem libera: assistente ou gestão; motivo obrigatório; vale até o fim do mês corrente. Gravado em `fornecedor.liberacao` (histórico em `liberacoesAnteriores`); o envio do pedido de compra guarda a exceção usada. Donas têm o botão que suspende todas (`config/excecoes`). Nunca libera: CNPJ diferente, fornecedor impedido, certidão positiva.
-- **Aberto:** certidão **positiva** (com débitos) pode ser liberada? O usuário pediu para aguardar; segue bloqueada.
+Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as 5 precisam estar lançadas). Quem libera: assistente ou gestão; motivo obrigatório; vale até o fim do mês corrente. Gravado em `fornecedor.liberacao` (histórico em `liberacoesAnteriores`); o envio do pedido de compra guarda a exceção usada. Donas têm o botão que suspende todas (`config/excecoes`). Nunca libera: CNPJ diferente, fornecedor impedido, certidão positiva ou não anexada. Gestora confirmou por áudio (30/11) que a regra de emissão no mês continua.
+- **Aberto:** ela disse que aceitaria, conforme o fornecedor, quem tem a de novembro ainda válida e não consegue emitir a de dezembro. Hoje isso funciona só se a de novembro continuar lançada; anexar a positiva por cima bloqueia. Confirmar.
+- **Aberto:** ela quer certidão atualizada no mês em que a nota é emitida. O sistema confere só na compra; avisar também ao receber a nota fiscal?
 - A trava de certidões (e a liberação) vale no navegador, não no banco, como antes.
 
 Outras para confirmar com a gestora:
@@ -120,7 +121,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.0 em 2026-11-30).
+- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.1 em 2026-11-30).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 

@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.0</b> · atualizada em 30/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.1</b> · atualizada em 30/11/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1888,7 +1888,7 @@ function montarAutorizacaoPdf(JsPDF, p, G){
   return doc;
 }
 // certidões precisam estar em dia (emitidas no mês, válidas, negativas, CNPJ correto) para autorizar
-// ---------- fornecedor confiável: libera o pedido de compra com CND a atualizar, pendente ou vencida, até o fim do mês ----------
+// ---------- fornecedor confiável: libera o pedido de compra com CND negativa vencida ou de mês anterior, até o fim do mês ----------
 // Banco: fornecedor.liberacao = {ate, motivo, pendencias, em, porNome, porId} · liberacoesAnteriores · config/excecoes {desativadas} (só a dona grava)
 let excecoesOff=false, libUI={fid:null, motivo:"", retirar:null};
 const fimDoMes=(hoje=hojeISO())=>{ const [a,m]=hoje.split("-").map(Number); return `${a}-${String(m).padStart(2,"0")}-${String(new Date(a,m,0).getDate()).padStart(2,"0")}`; };
@@ -1896,6 +1896,9 @@ function liberacaoImpedida(f){ const cs=Object.values((f&&f.certidoes)||{});
   if(f.impedimento) return "fornecedor impedido";
   if(cs.some(c=>c&&c.situacao==="positiva")) return "há certidão positiva (com débitos)";
   if(cs.some(c=>c&&c.cnpjConfere===false)) return "há certidão com CNPJ diferente do cadastro";
+  // a liberação cobre só certidão negativa que venceu ou é de mês anterior: as 5 precisam estar lançadas
+  const faltam=CERTS.filter(t=>{ const c=((f&&f.certidoes)||{})[t.id]; return !(c&&c.validade&&c.situacao); });
+  if(faltam.length) return "falta anexar a certidão negativa: "+faltam.map(t=>t.curto).join(", ");
   return ""; }
 function liberacaoAtiva(f){ const L=f&&f.liberacao; return L && !excecoesOff && hojeISO()<=L.ate && !liberacaoImpedida(f) ? L : null; }
 async function liberarFornecedor(f, motivo){
