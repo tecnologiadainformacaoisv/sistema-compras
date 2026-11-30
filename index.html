@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.2</b> · atualizada em 30/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.3</b> · atualizada em 30/11/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -827,7 +827,7 @@ function render(){
     $("#summary").innerHTML = `<button class="sum" data-s="" aria-pressed="${statusFilter===""}"><small>Todas</small><b>${pedidos.length}</b></button>
       <button class="sum" data-s="urg" aria-pressed="${statusFilter==="urg"}"><small>Emergenciais abertas</small><b style="color:var(--bad)">${urg}</b></button>
       <button class="sum" data-s="atraso" aria-pressed="${statusFilter==="atraso"}"><small>Fora do prazo</small><b style="color:var(--bad)">${pedidos.filter(atrasado).length}</b></button>
-      <button class="sum" data-s="homolog" aria-pressed="${statusFilter==="homolog"}"><small>Mapa aguardando homologação</small><b style="color:var(--warn)">${pedidos.filter(p=>(homolog[p.id]||{}).status==="pendente").length}</b></button>
+      <button class="sum" data-s="homolog" aria-pressed="${statusFilter==="homolog"}"><small>Mapa aguardando homologação</small><b style="color:var(--warn)">${pedidos.filter(p=>(homolog[p.id]||{}).status==="pendente" && !homologDeOutrosItens(homolog[p.id],p)).length}</b></button>
       <button class="sum" data-s="diverg" aria-pressed="${statusFilter==="diverg"}"><small>Divergência no recebimento</small><b style="color:var(--bad)">${pedidos.filter(p=>(resumoConf(p)||{}).div).length}</b></button>`+
       ["recebida","analise","devolvida","aprovada","cotacao","comprada","pendencia","entregue"].map(s=>`<button class="sum" data-s="${s}" aria-pressed="${statusFilter===s}"><small>${STATUS[s].l}</small><b>${counts[s]}</b></button>`).join("");
     $("#summary").querySelectorAll(".sum").forEach(b=>b.onclick=()=>{ statusFilter = statusFilter===b.dataset.s ? "" : b.dataset.s; render(); });
@@ -855,7 +855,7 @@ function filtered(){
   return pedidos.filter(p=>{
     const s=statusOf(p);
     if(statusFilter==="diverg"){ if(!(resumoConf(p)||{}).div) return false; }
-    else if(statusFilter==="homolog"){ if((homolog[p.id]||{}).status!=="pendente") return false; }
+    else if(statusFilter==="homolog"){ if((homolog[p.id]||{}).status!=="pendente" || homologDeOutrosItens(homolog[p.id],p)) return false; }
     else if(statusFilter==="atraso"){ if(!atrasado(p)) return false; }
     else if(statusFilter==="urg"){ if(p.tipo!=="Emergencial"||["entregue","cancelada"].includes(s)) return false; }
     else if(statusFilter && s!==statusFilter) return false;
@@ -2589,8 +2589,11 @@ function ligarMapa(p, A){
 // escolha local (antes de salvar) sobrepõe a decisão para exibição
 function aplicarEscolhaLocal(p, motivos){ const divisoes=analiseCot(p).divisoes; cot.decisao={...(cot.decisao||{}), divisoes, vencedores:escolha.slice(), ...(motivos?{motivos}:{}), _local:true}; renderMapa(); const m=$("#mDecMsg"); if(m) m.textContent="Alterações na escolha ainda não salvas."; }
 async function salvarDecisao(p, excecaoNova){
-  p=pedidos.find(x=>x.id===p.id)||p;
+  const atual=pedidos.find(x=>x.id===p.id)||p;
+  if(chaveItens(atual.itens)!==chaveItens(p.itens)){ toast("Os itens do pedido mudaram. Confira o mapa antes de salvar."); renderMapa(); return; }
+  p=atual;
   const A=analiseCot(p);
+  if(!A.rids.length){ toast("Não há vencedor para salvar"); return; }
   if(divUI){ toast("Aplique ou cancele a divisão aberta antes de salvar"); return; }
   { const imp=A.rids.map(rid=>fornDaResposta(cot.respostas.find(r=>r.id===rid)||{})).filter(f=>f&&f.impedimento);
     if(imp.length){ toast(`Fornecedor impedido entre os escolhidos: ${imp.map(f=>f.nome).join(", ")}. Escolha outro.`); return; } }
