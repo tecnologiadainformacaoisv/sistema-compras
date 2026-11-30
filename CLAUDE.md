@@ -71,7 +71,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 ### Fornecedor confiável (0.6.0, 30/11)
 Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as 5 precisam estar lançadas). Quem libera: assistente ou gestão; motivo obrigatório; vale até o fim do mês corrente. Gravado em `fornecedor.liberacao` (histórico em `liberacoesAnteriores`); o envio do pedido de compra guarda a exceção usada. Donas têm o botão que suspende todas (`config/excecoes`). Nunca libera: CNPJ diferente, fornecedor impedido, certidão positiva ou não anexada. Gestora confirmou por áudio (30/11) que a regra de emissão no mês continua.
 - **Aberto:** ela disse que aceitaria, conforme o fornecedor, quem tem a de novembro ainda válida e não consegue emitir a de dezembro. Hoje isso funciona só se a de novembro continuar lançada; anexar a positiva por cima bloqueia. Confirmar.
-- **Aberto:** ela quer certidão atualizada no mês em que a nota é emitida. O sistema confere só na compra; avisar também ao receber a nota fiscal?
+- **Decidido (30/11):** certidões são conferidas **somente na compra** (fluxo do setor; a conferência do pagamento é de fora). Não criar aviso ao receber a nota fiscal.
 - A trava de certidões (e a liberação) vale no navegador, não no banco, como antes.
 
 Outras para confirmar com a gestora:
