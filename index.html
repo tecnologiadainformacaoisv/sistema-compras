@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.1</b> · atualizada em 30/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.2</b> · atualizada em 30/11/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -699,6 +699,10 @@ $("#form").addEventListener("submit", async e=>{
       const oficioMeta = oficio ? (oficio.arquivo ? await salvarPlanilha(editingId, oficio.arquivo, "oficio") : oficio.meta) : null;
       await db.doc(`pedidos/${myId}/lista/${editingId}`).set({...old._raw, ...body, planilha, oficio:oficioMeta, reenviadoEm:now, atualizadoEm:now, prazoEm:prazoDe(body.tipo, now)});
       await db.doc(`pedidos/${myId}`).set({atualizadoEm:now});
+      { const a=andamento[editingId]; // pedido devolvido e corrigido volta para "Recebida" (não há mais troca manual de situação)
+        if(a && a.status==="devolvida"){
+          const d={...a, status:"recebida", ultimaNota:"", em:now, uid:myId, historico:[...(a.historico||[]), {status:"recebida", nota:"Correção reenviada pelo solicitante.", em:now, por:myId, porNome:body.nome}].slice(-60)};
+          await db.doc(`status/${myId}/lista/${editingId}`).set(d); await db.doc("data/suprimentos/andamento/"+editingId).set(d); } }
       showMsg("ok", `Correção da solicitação <span class="mono">${esc(old.protocolo)}</span> reenviada ao setor de Suprimentos.`);
     } else {
       const d=new Date(), pad=n=>String(n).padStart(2,"0");
@@ -721,7 +725,7 @@ $("#form").addEventListener("submit", async e=>{
 
 // ---------- data helpers ----------
 function statusOf(p){ const a=andamento[p.id]; return a && a.status ? a.status : "recebida"; }
-function corrigida(p){ const a=andamento[p.id]; return statusOf(p)==="devolvida" && p.reenviadoEm && (!a.em || p.reenviadoEm>a.em); }
+function corrigida(p){ const a=andamento[p.id]; return !!p.reenviadoEm && ["recebida","devolvida"].includes(statusOf(p)) && (!a || !a.em || p.reenviadoEm>=a.em); }
 function atrasado(p){ return p.prazoEm && !FECHADOS.includes(statusOf(p)) && statusOf(p)!=="devolvida" && new Date(p.prazoEm) < new Date(); }
 function prazoCell(p){ if(!p.prazoEm) return '<span class="hint">Sem prioridade</span>'; return `${new Date(p.prazoEm).toLocaleDateString("pt-BR")}${atrasado(p)?'<br><span class="urg">Atrasado</span>':''}`; }
 const TRILHA=["recebida","analise","aprovada","cotacao","comprada","entregue"];
