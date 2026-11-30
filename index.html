@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.2</b> · atualizada em 30/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.3</b> · atualizada em 30/11/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1042,7 +1042,7 @@ function prazoCotacao(p){ return addDiasUteis(new Date().toISOString(), p.tipo==
 const LINK_COTACAO="https://compras.institutosaovicente.com.br/cotacao.html#";
 let links={};
 const linkFalhou=new Set(); // pedido|fornecedor cuja gravação falhou (evita tentar em laço a cada redesenho)
-function prazoLink(){ const d=new Date(addDiasUteis(new Date().toISOString(),3)); d.setHours(23,59,59,0); return d.toISOString(); }
+function prazoLink(p){ const d=new Date(prazoCotacao(p)); /* 1 dia útil no emergencial, 3 nos demais */ d.setHours(23,59,59,0); return d.toISOString(); }
 const linkAtivo = l => l.status!=="encerrado" && Date.parse(l.expiraEm)>Date.now();
 const linksDoPedido = pid => Object.values(links).filter(l=>l.pid===pid).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
 const linkDe = (pid,fid) => linksDoPedido(pid).find(l=>l.fid===fid && linkAtivo(l)) || null;
@@ -1056,7 +1056,7 @@ function garantirLink(p,f){
     const n={...ja, itens:itensDoLink(p)}; gravarLink(n); return n; }
   const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
   const l={token, pid:p.id, uid:p.uid, protocolo:p.protocolo||"", fid:f.id, fornecedor:f.nome||"", categoria:catBase(p.categoria), municipio:p.municipio||"", tipo:p.tipo||"",
-    itens:itensDoLink(p), criadoEm:new Date().toISOString(), expiraEm:prazoLink(), criadoPor:meuNome||"", status:"aberto"};
+    itens:itensDoLink(p), criadoEm:new Date().toISOString(), expiraEm:prazoLink(p), criadoPor:meuNome||"", status:"aberto"};
   gravarLink(l); return l;
 }
 function blocoLinks(p){
@@ -1155,7 +1155,7 @@ async function baixarCotacaoSimples(p){
   catch(e){ if(e?.code!=="declined") toast("Não foi possível baixar a planilha de cotação"); }
 }
 async function registrarEnvio(p,f,canal){
-  { const l=linkDe(p.id,f.id); if(l) gravarLink({...l, itens:itensDoLink(p), expiraEm:prazoLink()}); }
+  { const l=linkDe(p.id,f.id); if(l) gravarLink({...l, itens:itensDoLink(p), expiraEm:prazoLink(p)}); }
   const a=andamento[p.id]||{}, now=new Date().toISOString();
   const envios=[...(a.envios||[]), {fornecedor:f.nome, fid:f.id, canal, em:now, porNome:meuNome}].slice(-40);
   const s=statusOf(p), novo=["recebida","analise","aprovada"].includes(s)?"cotacao":s;
