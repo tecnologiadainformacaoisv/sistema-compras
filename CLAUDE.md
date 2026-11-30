@@ -58,6 +58,16 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 **Em produção: versão 0.5.3.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
+### Revisão técnica de 30/11 (não corrigida; começar por aqui)
+- 🔴 **Preço antigo em item novo.** Respostas são gravadas por posição. Se o pedido for devolvido e os itens mudarem, a resposta antiga (link ou manual) passa a valer sobre os itens novos, e `garantirLink` atualiza o mesmo token. Correção: gravar a assinatura dos itens na resposta (`cot_enviar` e `salvarResposta`), ignorar/marcar as divergentes. **Paliativo:** ao corrigir itens de pedido com respostas, a equipe remove as respostas antes de reenviar o link.
+- 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
+- 🟡 `gravarLink` com falha apaga o link da tela, mas ele continua ativo no banco: restaurar o anterior.
+- 🟡 Link é criado/recriado a cada redesenho (inclusive pedido devolvido, comprado ou homologado, e após expirar/encerrar): criar só na troca do select.
+- 🟡 Prazo do link conta da seleção; "Copiar mensagem" não renova; nunca encurtar prazo já dado.
+- 🟡 Empate: o frete CIF é avaliado entre todos, não só entre os de menor prazo (código antigo, afeta quem ganha).
+- 🟡 Manual do fornecedor afirma justificativa obrigatória acima do menor preço e mínimo de 3 fornecedores; o sistema não trava nenhum dos dois. Confirmar com a gestora (se mudar o texto, regerar o PDF).
+- 💡 Comparar `obs` dos itens (JS e SQL); "Responder até" da planilha usar a validade do link; especificação na planilha da página do fornecedor; desempate pela data da 1ª resposta e aviso de fornecedor duplicado no mapa.
+
 ### Perguntas em aberto (o usuário vai responder na próxima sessão)
 Exceção **"Fornecedor confiável"** (fornecedores-chave seguem com CND irregular; a gestora quer que as exceções acabem aos poucos):
 1. Quem libera: só a gestão (donos e marca Gestão) ou qualquer assistente?
