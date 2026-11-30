@@ -56,7 +56,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ## Retomar daqui (sessão encerrada em 2026-11-30)
 
-**Em produção: versão 0.6.1.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 0.6.2** (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Revisão técnica de 30/11 (os 🟡 seguem abertos)
 - ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -73,6 +73,13 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 - **Aberto:** ela disse que aceitaria, conforme o fornecedor, quem tem a de novembro ainda válida e não consegue emitir a de dezembro. Hoje isso funciona só se a de novembro continuar lançada; anexar a positiva por cima bloqueia. Confirmar.
 - **Decidido (30/11):** certidões são conferidas **somente na compra** (fluxo do setor; a conferência do pagamento é de fora). Não criar aviso ao receber a nota fiscal.
 - A trava de certidões (e a liberação) vale no navegador, não no banco, como antes.
+
+### Revisão de 30/11 à noite (corrigidos na 0.6.2 os achados graves)
+- ⚠️ **Virada do mês:** certidão de mês anterior não entra mais no cadastro. Fornecedor sem as 5 certidões com PDF lançadas até 30/11 não pode ser liberado como confiável em dezembro. Confirmar com a gestora.
+- 🟡 `gravarForn` regrava o documento inteiro com a cópia da tela: liberar/retirar com tela desatualizada pode apagar certidão ou impedimento gravado por outra pessoa. Reler antes de gravar.
+- 🟡 Itens corrigidos depois de pedido de compra, exceção de teto ou lista de recebimento: esses registros antigos continuam valendo.
+- 🟡 O mapa aberto não se redesenha quando outro usuário muda o fornecedor; `libUI.retirar` não zera ao sair da tela; `redesenharLiberacao` com o pedido aberto pode apagar texto em digitação.
+- 💡 "Conferir" em resposta antiga sem lista de itens apaga todos os preços, mas o aviso diz que manteve os iguais.
 
 Outras para confirmar com a gestora:
 - Link emergencial vale **1 dia útil** (manual dela, aplicado na 0.5.3); antes ela havia dito 3.
@@ -121,7 +128,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.1 em 2026-11-30).
+- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.2 em 2026-11-30).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
