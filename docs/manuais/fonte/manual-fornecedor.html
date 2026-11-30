@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Manual do Fornecedor - Compras ISV</title>
+<style>
+@page{size:A4;margin:18mm 17mm 18mm 17mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:11pt;line-height:1.45;color:#1a1a1a}
+.capa{height:250mm;display:flex;flex-direction:column;padding-top:28mm;page-break-after:always}
+.capa img{width:72mm}
+.capa .sup{margin-top:26mm;color:#4CAF50;font-weight:700;letter-spacing:.3em;font-size:10pt}
+.capa h1{font-size:30pt;color:#002060;margin:6px 0 10px}
+.capa .linha{border-top:3px solid #4CAF50;margin-bottom:14px}
+.capa .para{color:#5B6880;font-size:13pt;margin-bottom:22px}
+.capa .rod{margin-top:auto;color:#5B6880;font-size:10pt}
+h2{color:#002060;font-size:17pt;margin:18px 0 8px;padding-bottom:5px;border-bottom:2px solid #4CAF50;page-break-after:avoid}
+h3{color:#002060;font-size:12.5pt;margin:14px 0 6px;page-break-after:avoid}
+ol,ul{margin:6px 0 10px;padding-left:22px}
+li{margin:3px 0}
+table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:10.5pt;page-break-inside:avoid}
+th{background:#002060;color:#fff;text-align:left;padding:7px 9px}
+td{border:1px solid #DCE2EB;padding:6px 9px;vertical-align:top}
+tr:nth-child(even) td{background:#F5F7FA}
+.box{border-left:4px solid #002060;background:#EEF2F8;padding:10px 14px;margin:10px 0 14px;page-break-inside:avoid}
+.box.ok{border-color:#4CAF50;background:#EEF7EF}
+.box.at{border-color:#C98A00;background:#FFF7E1}
+.box b:first-child{display:block;color:#002060;margin-bottom:3px}
+.box.at b:first-child{color:#8A5A00}
+.cab{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #DCE2EB;padding-bottom:6px;margin-bottom:12px;color:#5B6880;font-size:9pt}
+.cab img{height:30px}
+</style>
+</head>
+<body>
+
+<section class="capa">
+  <img src="data:image/png;base64,{{LOGO}}" alt="Instituto São Vicente">
+  <div class="sup">SISTEMA DE SOLICITAÇÕES DE COMPRAS</div>
+  <h1>Manual do Fornecedor</h1>
+  <div class="linha"></div>
+  <div class="para">Para empresas convidadas a enviar cotação ao Instituto São Vicente</div>
+  <p>Este manual explica como responder a um pedido de cotação do ISV pelo link que você recebe por e-mail ou WhatsApp, e o que acontece depois do envio.</p>
+  <p>Não é preciso criar conta nem senha.</p>
+  <div class="rod">Instituto São Vicente (ISV) · Setor de Suprimentos<br>Versão 1.0 · Dezembro de 2026</div>
+</section>
+
+<div class="cab"><img src="data:image/png;base64,{{LOGO}}" alt=""><span>Manual do Fornecedor · Compras ISV</span></div>
+
+<h2>1. Como funciona</h2>
+<ol>
+  <li>O Setor de Suprimentos do ISV envia um <b>pedido de cotação</b> por e-mail ou WhatsApp, com um <b>link</b> exclusivo para a sua empresa.</li>
+  <li>Você abre o link, informa os preços e as condições e anexa a proposta em papel timbrado.</li>
+  <li>A resposta chega direto ao ISV. Até o prazo, você pode corrigir e reenviar pelo mesmo link.</li>
+  <li>Se a sua proposta for escolhida, você recebe o <b>pedido de compra</b> em PDF.</li>
+</ol>
+<div class="box at"><b>Importante</b>O link é só da sua empresa e só daquele pedido. Não repasse a outras pessoas. Ele vale até a data e a hora informadas na mensagem (em geral, 3 dias úteis).</div>
+
+<h2>2. Responder a cotação</h2>
+<h3>2.1 Abrir o link</h3>
+<p>Abra o link no computador ou no celular. No topo aparecem o nome da sua empresa, o número do pedido (ex.: SC-20261201-AB12), a categoria, o local de entrega e o prazo para responder.</p>
+
+<h3>2.2 Preencher os preços</h3>
+<p>Escolha uma das duas formas:</p>
+<table>
+  <tr><th style="width:28%">Forma</th><th>Como fazer</th></tr>
+  <tr><td><b>Digitar na tela</b></td><td>Em cada item, digite o <b>valor unitário</b> (ex.: 24,90) e, se quiser, a <b>marca</b>. O total de cada item e o total geral aparecem na hora.</td></tr>
+  <tr><td><b>Planilha</b></td><td>Clique em <b>Baixar planilha</b>, preencha no Excel a coluna VALOR UNITÁRIO (e, se quiser, a marca e as condições) e clique em <b>Anexar planilha preenchida</b>. Os valores entram na tela para você conferir antes de enviar.</td></tr>
+</table>
+<ul>
+  <li>Item que você não vai cotar: deixe o valor <b>em branco</b>.</li>
+  <li>Cote pelo menos um item.</li>
+  <li>Confira a <b>unidade</b> de cada item (unidade, caixa, pacote) antes de informar o preço.</li>
+</ul>
+
+<h3>2.3 Condições (obrigatórias)</h3>
+<p>Preencha os quatro campos: <b>prazo de entrega</b>, <b>validade da proposta</b>, <b>condição de pagamento</b> e <b>frete</b> (ex.: CIF / incluso ou FOB). O campo <b>Observações</b> é opcional.</p>
+
+<h3>2.4 Proposta em papel timbrado (obrigatória)</h3>
+<p>Anexe a proposta da sua empresa em <b>papel timbrado</b>, com carimbo e assinatura (manual ou digital), em <b>PDF de até 10 MB</b>. Os valores devem ser os mesmos informados na tela.</p>
+
+<h3>2.5 Enviar</h3>
+<p>Clique em <b>Enviar cotação</b>. Aparece a mensagem <b>“Cotação enviada ao Instituto São Vicente. Obrigado!”</b> com a data e a hora do envio.</p>
+
+<h2>3. Corrigir e reenviar</h2>
+<ol>
+  <li>Abra o <b>mesmo link</b>. A sua resposta aparece preenchida.</li>
+  <li>Altere o que precisar.</li>
+  <li>O PDF já enviado fica guardado. Anexe outro só se quiser substituí-lo.</li>
+  <li>Clique em <b>Enviar correção</b>. Vale a última versão enviada.</li>
+</ol>
+<div class="box"><b>Bom saber</b>A correção só é aceita dentro do prazo do link e enquanto o ISV não tiver fechado a escolha. Depois disso, a página avisa que a cotação foi encerrada.</div>
+
+<h2>4. Mensagens da página</h2>
+<table>
+  <tr><th style="width:42%">Mensagem</th><th>O que fazer</th></tr>
+  <tr><td>Preencha o valor de pelo menos um item.</td><td>Informe o preço de ao menos um item.</td></tr>
+  <tr><td>Valor inválido no(s) item(ns): …</td><td>Use só números (ex.: 24,90). Não use zero, valor negativo ou texto. Deixe em branco o que não cotar.</td></tr>
+  <tr><td>Preencha prazo de entrega, validade, pagamento e frete.</td><td>Os quatro campos de condições são obrigatórios.</td></tr>
+  <tr><td>Anexe a proposta em papel timbrado e assinada (PDF).</td><td>Anexe a proposta antes de enviar.</td></tr>
+  <tr><td>O arquivo precisa ser um PDF. / Arquivo muito grande (máx. 10 MB).</td><td>Salve a proposta em PDF. Se estiver grande, reduza a resolução da digitalização.</td></tr>
+  <tr><td>O prazo deste link terminou.</td><td>Fale com o Setor de Suprimentos para pedir um novo envio.</td></tr>
+  <tr><td>Esta cotação já foi encerrada ou está em revisão.</td><td>O ISV já fechou a escolha ou o pedido está sendo ajustado. Fale com o setor.</td></tr>
+  <tr><td>Os itens deste pedido mudaram.</td><td>O pedido foi alterado depois do envio. Peça um novo link ao setor.</td></tr>
+  <tr><td>Sua proposta já está em análise pelo Setor de Suprimentos.</td><td>Para alterar, fale com o setor.</td></tr>
+  <tr><td>Link inválido. / Sem conexão.</td><td>Abra o endereço completo da mensagem e confira a internet.</td></tr>
+</table>
+
+<h2>5. Depois do envio</h2>
+<ol>
+  <li>O ISV compara as propostas recebidas no mapa de cotação. A escolha pode ser por item, e a compra pode ser dividida entre fornecedores.</li>
+  <li>Se a sua proposta for escolhida, você recebe o <b>pedido de compra em PDF</b> (ex.: SC-…-PC01), com os itens, as quantidades, os valores e as condições.</li>
+  <li>Entregue <b>somente</b> os itens e as quantidades do pedido de compra, no local indicado. Itens diferentes podem ser recusados no recebimento.</li>
+  <li>Informe o <b>número do pedido de compra na nota fiscal</b>.</li>
+  <li>Confirme o recebimento do pedido e a data prevista de entrega.</li>
+</ol>
+
+<h2>6. Regularidade fiscal (certidões)</h2>
+<p>Para receber o pedido de compra, a sua empresa precisa estar cadastrada no ISV com as <b>cinco certidões negativas emitidas no mês</b>:</p>
+<table>
+  <tr><th>Certidão</th><th>Onde emitir</th></tr>
+  <tr><td>Federal (Receita Federal / PGFN)</td><td>Site da Receita Federal</td></tr>
+  <tr><td>Trabalhista (CNDT)</td><td>Site do TST</td></tr>
+  <tr><td>FGTS (CRF)</td><td>Site da Caixa</td></tr>
+  <tr><td>Estadual</td><td>SEFAZ do estado</td></tr>
+  <tr><td>Municipal</td><td>Prefeitura do município da empresa</td></tr>
+</table>
+<div class="box at"><b>Atenção</b>Certidões emitidas em mês anterior, vencidas, positivas (com débitos) ou de outro CNPJ impedem o envio do pedido de compra. Quando o Setor de Suprimentos pedir, envie as certidões do mês em PDF.</div>
+
+<h2>7. Dúvidas</h2>
+<p>Fale com o Setor de Suprimentos do ISV, pelo contato que enviou a cotação. Informe sempre o <b>número do pedido</b>.</p>
+
+</body>
+</html>
