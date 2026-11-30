@@ -165,7 +165,7 @@ input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-ra
     var ruins=[], precos=dados.itens.map(function(_,i){ var e=$('[data-preco="'+i+'"]'), v=numero(e.value); if(e.value.trim()&&v==null){ e.classList.add("invalid"); ruins.push(i+1); } return v; });
     if(ruins.length) return erro("Valor inválido no(s) item(ns): "+ruins.join(", ")+". Deixe em branco o que não for cotar.");
     if(!precos.some(function(v){return v!=null;})) return erro("Preencha o valor de pelo menos um item.");
-    var r={precos:precos, marcas:dados.itens.map(function(_,i){return $('[data-marca="'+i+'"]').value.trim();}), obs:$("#c_obs").value.trim()}, falta=false;
+    var r={itens:dados.itens, precos:precos, marcas:dados.itens.map(function(_,i){return $('[data-marca="'+i+'"]').value.trim();}), obs:$("#c_obs").value.trim()}, falta=false;
     ["prazoEntrega","validade","pagamento","frete"].forEach(function(k){ var e=$("#c_"+k); r[k]=e.value.trim(); if(!r[k]){ e.classList.add("invalid"); falta=true; } });
     if(falta) return erro("Preencha prazo de entrega, validade, pagamento e frete.");
     if(!pdf && !(dados.resposta&&dados.resposta.anexoNome)) return erro("Anexe a proposta em papel timbrado e assinada (PDF).");

@@ -56,10 +56,10 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ## Retomar daqui (sessão encerrada em 2026-11-30)
 
-**Em produção: versão 0.5.3.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 0.5.4.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
-### Revisão técnica de 30/11 (não corrigida; começar por aqui)
-- 🔴 **Preço antigo em item novo.** Respostas são gravadas por posição. Se o pedido for devolvido e os itens mudarem, a resposta antiga (link ou manual) passa a valer sobre os itens novos, e `garantirLink` atualiza o mesmo token. Correção: gravar a assinatura dos itens na resposta (`cot_enviar` e `salvarResposta`), ignorar/marcar as divergentes. **Paliativo:** ao corrigir itens de pedido com respostas, a equipe remove as respostas antes de reenviar o link.
+### Revisão técnica de 30/11 (os 🟡 seguem abertos)
+- ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
 - 🟡 `gravarLink` com falha apaga o link da tela, mas ele continua ativo no banco: restaurar o anterior.
 - 🟡 Link é criado/recriado a cada redesenho (inclusive pedido devolvido, comprado ou homologado, e após expirar/encerrar): criar só na troca do select.
@@ -123,7 +123,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.5.3 em 2026-11-30).
+- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.5.4 em 2026-11-30).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 

@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.3</b> · atualizada em 30/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.4</b> · atualizada em 30/11/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -937,7 +937,7 @@ function renderDrawer(){
   const sv=$("#saveStatus"); if(sv) sv.onclick=()=>saveStatus(p);
   const br=$("#baixarReceb"); if(br) br.onclick=()=>baixarRecebimento(p);
   ligarConferencia(p); ligarNotas(p);
-  if(canAdmin){ const bc=$("#concluirCompra"); if(bc) bc.onclick=()=>concluirCompra(p); const dp=$("#dProcesso"); if(dp) dp.onclick=()=>baixarProcesso(p); ligarEnvio(p); ligarVigentes(p); const am=$("#abrirMapa"); if(am) am.onclick=()=>abrirMapa(p, !cot.respostas.length); }
+  if(canAdmin){ const bc=$("#concluirCompra"); if(bc) bc.onclick=()=>concluirCompra(p); const dp=$("#dProcesso"); if(dp) dp.onclick=()=>baixarProcesso(p); ligarEnvio(p); ligarVigentes(p); const am=$("#abrirMapa"); if(am) am.onclick=()=>abrirMapa(p, !cot.todas.length); }
 }
 // etapas do processo da compra (só leitura, calculadas do andamento) + botão Concluir
 function etapasProcesso(p, a, s){
@@ -1047,13 +1047,17 @@ const linkAtivo = l => l.status!=="encerrado" && Date.parse(l.expiraEm)>Date.now
 const linksDoPedido = pid => Object.values(links).filter(l=>l.pid===pid).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
 const linkDe = (pid,fid) => linksDoPedido(pid).find(l=>l.fid===fid && linkAtivo(l)) || null;
 const itensDoLink = p => (p.itens||[]).map(i=>({descricao:i.descricao||"", unidade:i.unidade||"", quantidade:i.quantidade??"", obs:i.obs||""}));
+// preços são gravados por posição: resposta ou escolha feita sobre outra lista de itens não vale para a atual
+const chaveItens = L => JSON.stringify((L||[]).map(i=>[String(i.descricao||""),String(i.unidade||""),String(i.quantidade??"")]));
+// registros antigos, sem a lista gravada, só dá para conferir pela quantidade de itens
+function itensMudaram(reg, p){ if(!reg) return false; if(reg.itensCotados) return chaveItens(reg.itensCotados)!==chaveItens(p.itens);
+  const n=reg.nItens ?? (reg.precos||reg.vencedores)?.length; return n!=null && n!==(p.itens||[]).length; }
 async function gravarLink(l){ links[l.token]=l; try{ await db.doc("data/suprimentos/links/"+l.token).set(l); return true; }catch(e){ delete links[l.token]; linkFalhou.add(l.pid+"|"+l.fid); toast("Não foi possível gerar o link do fornecedor. Confira a conexão."); if(openId===l.pid) renderDrawer(); return false; } }
 function garantirLink(p,f){
   if(!db || !f || f.impedimento || !(p.itens||[]).length || linkFalhou.has(p.id+"|"+f.id)) return null;
   const ja=linkDe(p.id,f.id);
-  if(ja){ const k=L=>JSON.stringify((L||[]).map(i=>[String(i.descricao||""),String(i.unidade||""),String(i.quantidade??"")]));
-    if(k(ja.itens)===k(p.itens)) return ja;
-    const n={...ja, itens:itensDoLink(p)}; gravarLink(n); return n; }
+  if(ja){ if(chaveItens(ja.itens)===chaveItens(p.itens)) return ja;
+    const n={...ja, itens:itensDoLink(p)}; delete n.respondidoEm; gravarLink(n); return n; }
   const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
   const l={token, pid:p.id, uid:p.uid, protocolo:p.protocolo||"", fid:f.id, fornecedor:f.nome||"", categoria:catBase(p.categoria), municipio:p.municipio||"", tipo:p.tipo||"",
     itens:itensDoLink(p), criadoEm:new Date().toISOString(), expiraEm:prazoLink(p), criadoPor:meuNome||"", status:"aberto"};
@@ -1597,7 +1601,7 @@ function montarBuckets(){ precosBuckets=new Map(); vigCache={};
     if(!precosBuckets.has(k)) precosBuckets.set(k,[]); precosBuckets.get(k).push({n, u:normProd(ci.u), p:ci.p, m:ci.m||"", d:ci.d, j, c}); }); }); }
 function vigentesDoPedido(p){
   if(!precosBuckets) montarBuckets();
-  const chave=p.id+"|"+(p.itens||[]).length; if(vigCache[chave]) return vigCache[chave];
+  const chave=p.id+"|"+chaveItens(p.itens); if(vigCache[chave]) return vigCache[chave];
   const out=[];
   (p.itens||[]).forEach((it,i)=>{ const n=normProd(it.descricao), u=normProd(it.unidade); if(!n) return;
     const ms=(precosBuckets.get(bucketDe(n))||[]).filter(x=>x.c.pid!==p.id && (!u||!x.u||x.u===u)).map(x=>({...x, s:simProd(n,x.n)})).filter(x=>x.s>=0.8);
@@ -1617,7 +1621,7 @@ async function completarIndicePrecos(){
   const limite=Date.now()-(VALIDADE_COTACAO_DIAS+5)*864e5, ja=new Map(precosIdx.map(x=>[x.pid+"__"+x.rid, x.cotadoEm]));
   for(const p of pedidos){ if(Date.parse(p.criadoEm||0)<limite) continue;
     try{ const q=await db.collection(`data/suprimentos/cotacoes/${p.id}/respostas`).get();
-      for(const d of q.docs){ const r=d.data(); const k=p.id+"__"+d.id; if((ja.has(k) && !(r.origem==="link" && ja.get(k)!==r.cotadoEm)) || r.origem==="reaproveitada" || !cotVigente(r.cotadoEm||r.em)) continue; await indexarResposta(p, d.id, r); } }catch(e){} }
+      for(const d of q.docs){ const r=d.data(); const k=p.id+"__"+d.id; if((ja.has(k) && !(r.origem==="link" && ja.get(k)!==r.cotadoEm)) || r.origem==="reaproveitada" || itensMudaram(r,p) || !cotVigente(r.cotadoEm||r.em)) continue; await indexarResposta(p, d.id, r); } }catch(e){} }
 }
 function vigentesResumo(p){ const v=vigentesDoPedido(p); return v.length; }
 function blocoVigentes(p){
@@ -1644,7 +1648,7 @@ async function trazerVigentes(p){
       await db.doc(`data/suprimentos/cotacoes/${p.id}/respostas/reap-${k}`).set({fornecedor:c.fornecedor, fid:c.fid||"", origem:"reaproveitada", arquivoNome:`Cotação vigente do pedido ${c.protocolo}`,
         precos:f.precos, marcas:f.marcas, obsItens:f.obsItens, prazoEntrega:c.prazoEntrega||"", validade:c.validade||"", pagamento:c.pagamento||"", frete:c.frete||"",
         obs:`Preços reaproveitados da cotação do pedido ${c.protocolo}, cotada em ${fmtDiaISO(c.cotadoEm)} e válida até ${fmtDiaISO(validaAte(c.cotadoEm))}.`,
-        nItens:N, cotadoEm:c.cotadoEm, origemPedido:c.protocolo, anexo:c.anexo||null, em:new Date().toISOString(), porNome:meuNome||""}); }
+        nItens:N, itensCotados:itensDoLink(p), cotadoEm:c.cotadoEm, origemPedido:c.protocolo, anexo:c.anexo||null, em:new Date().toISOString(), porNome:meuNome||""}); }
     toast(`${porFonte.size} cotação(ões) vigente(s) trazida(s) para o mapa`);
     abrirCotacoes(p); abrirMapa(p);
   }catch(e){ toast("Não foi possível trazer as cotações. Tente de novo."); if(b) b.disabled=false; }
@@ -1953,13 +1957,13 @@ let homolog={}, homObs="";
 const assinaturaDecisao = d => JSON.stringify([d.vencedores||[], d.divisoes||{}, Math.round((Number(d.total)||0)*100)]);
 async function marcarHomologacaoPendente(p, dec){
   const ant=homolog[p.id]||{}, sig=assinaturaDecisao(dec);
-  if(ant.status==="homologado" && ant.assinatura===sig) return;
+  if(ant.status==="homologado" && ant.assinatura===sig && (!ant.itens || ant.itens===chaveItens(p.itens))) return;
   const now=new Date().toISOString();
-  const H={status:"pendente", assinatura:sig, total:Math.round((Number(dec.total)||0)*100)/100, enviadoEm:now, enviadoPor:meuNome||"", protocolo:p.protocolo||"",
+  const H={status:"pendente", itens:chaveItens(p.itens), assinatura:sig, total:Math.round((Number(dec.total)||0)*100)/100, enviadoEm:now, enviadoPor:meuNome||"", protocolo:p.protocolo||"",
     historico:[...(ant.historico||[]), {acao: ant.status==="homologado"?"Escolha alterada após a homologação: nova homologação pendente":"Mapa enviado para homologação", em:now, porNome:meuNome||""}].slice(-30)};
   try{ await db.doc("data/suprimentos/homologacoes/"+p.id).set(H); homolog[p.id]=H; }catch(e){}
 }
-function statusHomolog(p){ const H=homolog[p.id]; if(!H) return "sem"; if(H.status==="homologado" && cot.pid===p.id && cot.decisao && !cot.decisao._local && H.assinatura!==assinaturaDecisao(cot.decisao)) return "desatualizado"; return H.status; }
+function statusHomolog(p){ const H=homolog[p.id]; if(!H) return "sem"; if(H.status==="homologado" && H.itens && H.itens!==chaveItens(p.itens)) return "desatualizado"; if(H.status==="homologado" && cot.pid===p.id && cot.decisao && !cot.decisao._local && H.assinatura!==assinaturaDecisao(cot.decisao)) return "desatualizado"; return H.status; }
 function textoHomolog(p){ const H=homolog[p.id], s=statusHomolog(p);
   if(s==="homologado") return `Mapa homologado pela Gerência de Suprimentos e Logística (${H.porNome||"-"}) em ${fmtData(H.em)}`;
   if(s==="devolvido") return `Mapa devolvido pela Gerência de Suprimentos e Logística em ${fmtData(H.em)}`;
@@ -1984,7 +1988,7 @@ function ligarHomologacao(p, A){
   const act=async status=>{ const obs=(($("#homObs")||{}).value||"").trim();
     if(status==="devolvido" && obs.length<5){ $("#homObs").classList.add("invalid"); toast("Escreva o motivo da devolução"); return; }
     const ant=homolog[p.id]||{}, now=new Date().toISOString();
-    const H={...ant, status, obs, em:now, porNome:meuNome||"", porId:myId||null, assinatura:assinaturaDecisao(cot.decisao||{}), total:Math.round(A.totalEscolhido*100)/100, protocolo:p.protocolo||"",
+    const H={...ant, status, itens:chaveItens(p.itens), obs, em:now, porNome:meuNome||"", porId:myId||null, assinatura:assinaturaDecisao(cot.decisao||{}), total:Math.round(A.totalEscolhido*100)/100, protocolo:p.protocolo||"",
       historico:[...(ant.historico||[]), {acao: status==="homologado"?`Mapa homologado (${money(A.totalEscolhido)})`:`Mapa devolvido para ajuste: ${obs}`, em:now, porNome:meuNome||""}].slice(-30)};
     try{ await db.doc("data/suprimentos/homologacoes/"+p.id).set(H); homolog[p.id]=H; homObs="";
       toast(status==="homologado"?"Mapa homologado":"Mapa devolvido para ajuste"); renderMapa(); render(); }
@@ -2049,11 +2053,12 @@ async function dadosProcesso(p){
   const [dc, rs, af, cf, nf] = await Promise.all([
     g(db.doc(`data/suprimentos/cotacoes/${p.id}`).get()), g(db.collection(`data/suprimentos/cotacoes/${p.id}/respostas`).get()),
     g(db.doc(`data/suprimentos/autorizacoes/${p.id}`).get()), g(db.doc(`pedidos/${p.uid}/conferencia/${p.id}`).get()), g(db.doc(`pedidos/${p.uid}/notas/${p.id}`).get())]);
-  const respostas=rs? rs.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>String(a.em).localeCompare(String(b.em))) : [];
-  const decisao=dc&&dc.exists?dc.data():null;
+  const todas=rs? rs.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>String(a.em).localeCompare(String(b.em))) : [];
+  const respostas=todas.filter(r=>!itensMudaram(r,p)), antigas=todas.filter(r=>itensMudaram(r,p));
+  const dec=dc&&dc.exists?dc.data():null, decisao=itensMudaram(dec,p)?null:dec;
   let A=null, Gs=[];
   if(respostas.length){ const sv=cot; cot={pid:p.id, respostas, decisao, unsubs:[]}; try{ A=analiseCot(p); if(A.decidido) Gs=gruposVencedores(p,A); } finally{ cot=sv; } }
-  return {respostas, decisao, A, Gs, af:(af&&af.exists&&af.data().porRid)||{}, conf:cf&&cf.exists?cf.data():null, notas:(nf&&nf.exists&&nf.data().porFornecedor)||{}, hom:homolog[p.id]||null, and:andamento[p.id]||{}};
+  return {respostas, antigas, decisao, A, Gs, af:(af&&af.exists&&af.data().porRid)||{}, conf:cf&&cf.exists?cf.data():null, notas:(nf&&nf.exists&&nf.data().porFornecedor)||{}, hom:homolog[p.id]||null, and:andamento[p.id]||{}};
 }
 function resumoProcessoPdf(J, p, D){
   const doc=new J({unit:"mm", format:"a4"}), W=210, M=14, AZ=[0,32,96]; let y=M;
@@ -2078,6 +2083,7 @@ function resumoProcessoPdf(J, p, D){
     if(D.A) tab({head:[["Item","Produto","Quant.","Menor preço","Escolhido","Valor","Critério da escolha"]], body:D.A.porItem.map(x=>{ const it=p.itens[x.i]||{}; return [x.i+1, T(it.descricao), fmtQtd(x.q), x.min!=null?money(x.min):"não cotado", T(x.aloc.map(a=>D.respostas[a.k].fornecedor+(x.dividido?` (${fmtQtd(a.q)})`:"")).join(" + ")||"-"), x.aloc.length?money(x.valorEscolhido):"-", T([x.empate.length>1?`Empate (${x.empate.length})`:"", D.A.motivos[x.i]||""].filter(Boolean).join(" · "))]; }), styles:{fontSize:7.5, cellPadding:1.2}, columnStyles:{0:{cellWidth:10,halign:"center"}}});
     if(D.A) kv([["Total escolhido", money(D.A.totalEscolhido)],["Economia (vs. maior proposta)", `${pct(D.A.econPct)} (${money(D.A.econValor)})`],["Escolha salva", D.decisao&&D.decisao.em?`${fmtData(D.decisao.em)}${D.decisao.porNome?" por "+D.decisao.porNome:""}`:"não salva"]]);
   }
+  if(D.antigas.length) kv([["Respostas desconsideradas",`Os itens do pedido mudaram depois destas respostas: ${D.antigas.map(r=>r.fornecedor).join(", ")}.`]]);
   sec("3. Homologação do mapa (Gerência de Suprimentos e Logística)");
   const H=D.hom; kv([["Situação", !H?"Não enviado":H.status==="homologado"?"Homologado":H.status==="devolvido"?"Devolvido para ajuste":"Aguardando homologação"],["Responsável / data", H&&H.status!=="pendente"?`${H.porNome||"-"} · ${fmtData(H.em)}`:"-"],["Valor homologado", H&&H.status==="homologado"?money(H.total):"-"],["Observação", H&&H.obs?H.obs:"-"]]);
   sec("4. Pedidos de compra e regularidade dos fornecedores");
@@ -2230,7 +2236,12 @@ async function gerarRelatorioControladoria(){
 // ---------- mapa de cotação ----------
 // Banco: data/suprimentos/cotacoes/<pid>                 decisão (vencedores por item)
 //        data/suprimentos/cotacoes/<pid>/respostas/<rid> resposta de um fornecedor (preços alinhados aos itens do pedido)
-let cot={pid:null, respostas:[], decisao:null, unsubs:[]}, cotEdit=null, mapaAberto=false, cotCtl=null, cotDel=null, escolha=null;
+// cot.respostas traz só as que valem para os itens atuais do pedido; as demais ficam em cot.antigas
+function novoCot(pid){ const doPedido=()=>pedidos.find(x=>x.id===pid);
+  return {pid, todas:[], decisao:null, unsubs:[],
+    get respostas(){ const p=doPedido(); return p?this.todas.filter(r=>!itensMudaram(r,p)):this.todas; },
+    get antigas(){ const p=doPedido(); return p?this.todas.filter(r=>itensMudaram(r,p)):[]; }}; }
+let cot=novoCot(null), cotEdit=null, mapaAberto=false, cotCtl=null, cotDel=null, escolha=null;
 const pct = v => (v==null||isNaN(v)) ? "—" : (v*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
 const money = v => (v==null||isNaN(v)) ? "—" : Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const precoBR = v => { if(v==null||v==="") return null; if(typeof v==="number") return v>0?v:null; const t=String(v).replace(/R\$|\s/gi,""); if(!t) return null; const n=Number(/,/.test(t)? t.replace(/\./g,"").replace(",",".") : t); return n>0?n:null; };
@@ -2239,9 +2250,9 @@ function abrirCotacoes(p){
   if(cot.pid===p.id) return;
   cot.unsubs.forEach(u=>{ try{u();}catch(e){} });
   abrirAutorizacoes(p);
-  cot={pid:p.id, respostas:[], decisao:null, unsubs:[]}; cotEdit=null; cotDel=null; escolha=null; divUI=null; motOutro=new Set();
+  cot=novoCot(p.id); cotEdit=null; cotDel=null; escolha=null; divUI=null; motOutro=new Set();
   cot.unsubs.push(db.collection(`data/suprimentos/cotacoes/${p.id}/respostas`).onSnapshot(snap=>{
-    cot.respostas=snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>String(a.em).localeCompare(String(b.em)));
+    cot.todas=snap.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>String(a.em).localeCompare(String(b.em)));
     atualizarCot();
   }, ()=>{}));
   cot.unsubs.push(db.doc(`data/suprimentos/cotacoes/${p.id}`).onSnapshot(d=>{ if(escolha) return; cot.decisao=d.exists?d.data():null; atualizarCot(); }, ()=>{}));
@@ -2294,11 +2305,12 @@ function analiseCot(p){
   const completos=totais.filter(t=>t.cotados===N && N>0);
   const unico=(completos.length?completos:totais.filter(t=>t.cotados>0)).slice().sort((a,b)=>a.total-b.total)[0]||null;
   let dividido=0, semPreco=0; porItem.forEach(x=>{ if(x.min==null) semPreco++; else dividido+=x.min*x.q; });
-  const venc = (cot.decisao && Array.isArray(cot.decisao.vencedores) && cot.decisao.vencedores.length===N) ? cot.decisao.vencedores.slice() : porItem.map(x=>x.ridMin);
-  const decidido = !!(cot.decisao && Array.isArray(cot.decisao.vencedores) && cot.decisao.vencedores.length===N && !cot.decisao._local);
-  const motivos = (cot.decisao && Array.isArray(cot.decisao.motivos) && cot.decisao.motivos.length===N) ? cot.decisao.motivos.slice() : porItem.map(x=>x.motivoAuto||"");
+  const escolhaAntiga = !!cot.decisao && !cot.decisao._local && itensMudaram(cot.decisao,p), dec = escolhaAntiga?null:cot.decisao;
+  const venc = (dec && Array.isArray(dec.vencedores) && dec.vencedores.length===N) ? dec.vencedores.slice() : porItem.map(x=>x.ridMin);
+  const decidido = !!(dec && Array.isArray(dec.vencedores) && dec.vencedores.length===N && !dec._local);
+  const motivos = (dec && Array.isArray(dec.motivos) && dec.motivos.length===N) ? dec.motivos.slice() : porItem.map(x=>x.motivoAuto||"");
   // alocação: quantidade de cada item por fornecedor (normalmente 1 fornecedor; dividida quando o mais barato não tem tudo)
-  const divisoes = (cot.decisao && cot.decisao.divisoes && typeof cot.decisao.divisoes==="object") ? cot.decisao.divisoes : {};
+  const divisoes = (dec && dec.divisoes && typeof dec.divisoes==="object") ? dec.divisoes : {};
   porItem.forEach(x=>{
     const dv=divisoes[x.i]; let aloc=null;
     if(dv && typeof dv==="object"){ aloc=Object.entries(dv).map(([rid,q])=>{ const k=R.findIndex(r=>r.id===rid); return {rid,k,q:Number(q)||0,v:k>=0?x.precos[k]:null}; }).filter(a=>a.q>0 && a.v!=null); if(aloc.length<2) aloc=null; }
@@ -2320,7 +2332,7 @@ function analiseCot(p){
     x.econ = (x.aloc.length && x.max!=null) ? base-x.valorEscolhido : null; x.econPct = (x.aloc.length && base>0) ? (base-x.valorEscolhido)/base : null;
     if(x.aloc.length && x.max!=null){ econBase+=base; econValor+=base-x.valorEscolhido; } });
   const econPct = econBase>0 ? econValor/econBase : 0;
-  return {porItem, totais, unico, unicoCompleto: !!(unico && unico.cotados===N), dividido, semPreco, venc, decidido, totalEscolhido, N, econBase, econValor, econPct, motivos, empates, semMotivo, divisoes, rids:[...new Set(porItem.flatMap(x=>x.aloc.map(a=>a.rid)))]};
+  return {escolhaAntiga, porItem, totais, unico, unicoCompleto: !!(unico && unico.cotados===N), dividido, semPreco, venc, decidido, totalEscolhido, N, econBase, econValor, econPct, motivos, empates, semMotivo, divisoes, rids:[...new Set(porItem.flatMap(x=>x.aloc.map(a=>a.rid)))]};
 }
 
 // ---- resumo no pedido ----
@@ -2329,21 +2341,27 @@ function blocoMapaResumo(p){
   const A=analiseCot(p);
   return `<div class="panel" style="gap:12px"><div class="row"><h3>Mapa de cotação</h3><span class="spacer"></span>${A.decidido?'<span class="pill s-aprovada">Vencedores definidos</span>':''}${A.decidido?(()=>{ const D=(afDoc.pid===p.id&&afDoc.data&&afDoc.data.porRid)||{}, Gs=gruposVencedores(p,A), n=Gs.filter(G=>(D[G.rid]?.envios||[]).length).length; return ` <span class="pill ${n===Gs.length?"s-entregue":"s-analise"}">Pedido de compra: ${n} de ${Gs.length}</span>`; })():""}</div>
     ${A.decidido?`<span class="hint">Envie o pedido de compra a cada fornecedor vencedor em <b>Abrir mapa de cotação → Pedido de compra</b>.</span>`:""}
-    ${!cot.respostas.length?`<span class="hint">Nenhuma resposta de fornecedor registrada. Quando os orçamentos chegarem, adicione cada um para comparar os preços.</span>`:`
+    ${cot.antigas.length?`<div class="notice err"><b>${cot.antigas.length} resposta(s) fora da comparação:</b> os itens do pedido mudaram depois do preenchimento. Abra o mapa para conferir.</div>`:""}
+    ${!cot.todas.length?`<span class="hint">Nenhuma resposta de fornecedor registrada. Quando os orçamentos chegarem, adicione cada um para comparar os preços.</span>`:!cot.respostas.length?"":`
     <div class="tbl-wrap"><table><thead><tr><th>Fornecedor</th><th class="num">Itens cotados</th><th class="num">Total</th></tr></thead><tbody>
     ${A.totais.slice().sort((a,b)=>a.total-b.total).map(t=>`<tr><td>${esc(t.nome)}</td><td class="num">${t.cotados} de ${A.N}</td><td class="num">${money(t.total)}</td></tr>`).join("")}
     </tbody></table></div>
     <div class="hint">Economia da cotação: <b style="color:var(--green)">${pct(A.econPct)}</b> (${money(A.econValor)}) · Menor preço por item: <b>${money(A.dividido)}</b>${A.unico?` · Melhor fornecedor único: <b>${esc(A.unico.nome)}</b> (${money(A.unico.total)}${A.unicoCompleto?"":`, faltam ${A.unico.faltam} itens`})`:""}</div>`}
-    <div class="row"><button type="button" class="btn navy" id="abrirMapa">${cot.respostas.length?"Abrir mapa de cotação":"Adicionar resposta de fornecedor"}</button></div>
+    <div class="row"><button type="button" class="btn navy" id="abrirMapa">${cot.todas.length?"Abrir mapa de cotação":"Adicionar resposta de fornecedor"}</button></div>
   </div>`;
 }
 
 // ---- overlay do mapa ----
 function abrirMapa(p, novo){ mapaAberto=true; if(novo) novaResposta(p); renderMapa(); }
 function fecharMapa(){ if(cotCtl){ try{cotCtl.abort();}catch(e){} } mapaAberto=false; cotEdit=null; $("#mapaRoot").innerHTML=""; if(openId) renderDrawer(); }
-function novaResposta(p){ const N=(p.itens||[]).length; cotEdit={rid:null, fid:"", fornecedor:"", origem:"manual", arquivoNome:"", precos:Array(N).fill(null), marcas:Array(N).fill(""), obsItens:Array(N).fill(""), prazoEntrega:"", validade:"", pagamento:"", frete:"", obs:"", aviso:null, lendo:false}; }
-function editarResposta(r, p){ const N=(p.itens||[]).length; const pad=(a,f)=>{ const x=(a||[]).slice(0,N); while(x.length<N) x.push(f); return x; };
-  cotEdit={rid:r.id, fid:r.fid||"", fornecedor:r.fornecedor||"", origem:r.origem||"manual", arquivoNome:r.arquivoNome||"", precos:pad(r.precos,null), marcas:pad(r.marcas,""), obsItens:pad(r.obsItens,""), prazoEntrega:r.prazoEntrega||"", validade:r.validade||"", pagamento:r.pagamento||"", frete:r.frete||"", obs:r.obs||"", cotadoEm:r.cotadoEm||r.em||"", origemPedido:r.origemPedido||"", anexo:r.anexo||null, anexoNovo:null, anexoRm:false, aviso:null, lendo:false}; }
+function novaResposta(p){ const N=(p.itens||[]).length; cotEdit={itensBase:chaveItens(p.itens), rid:null, fid:"", fornecedor:"", origem:"manual", arquivoNome:"", precos:Array(N).fill(null), marcas:Array(N).fill(""), obsItens:Array(N).fill(""), prazoEntrega:"", validade:"", pagamento:"", frete:"", obs:"", aviso:null, lendo:false}; }
+// itens mudaram: aproveita só os preços de itens idênticos (produto, unidade e quantidade) e exige proposta nova
+function realinharResposta(r, p){ const antes=(r.itensCotados||[]).map(i=>chaveItens([i])), pos=(p.itens||[]).map(i=>antes.indexOf(chaveItens([i])));
+  const de=(a,vazio)=>pos.map(j=>j<0?vazio:((a||[])[j]??vazio));
+  return {...r, precos:de(r.precos,null), marcas:de(r.marcas,""), obsItens:de(r.obsItens,""), anexo:null}; }
+function editarResposta(r, p){ const mudou=itensMudaram(r,p); if(mudou) r=realinharResposta(r,p);
+  const N=(p.itens||[]).length; const pad=(a,f)=>{ const x=(a||[]).slice(0,N); while(x.length<N) x.push(f); return x; };
+  cotEdit={itensBase:chaveItens(p.itens), rid:r.id, fid:r.fid||"", fornecedor:r.fornecedor||"", origem:r.origem||"manual", arquivoNome:r.arquivoNome||"", precos:pad(r.precos,null), marcas:pad(r.marcas,""), obsItens:pad(r.obsItens,""), prazoEntrega:r.prazoEntrega||"", validade:r.validade||"", pagamento:r.pagamento||"", frete:r.frete||"", obs:r.obs||"", cotadoEm:r.cotadoEm||r.em||"", origemPedido:r.origemPedido||"", anexo:r.anexo||null, anexoNovo:null, anexoRm:false, aviso:mudou?{tipo:"err", html:"<b>Os itens do pedido mudaram depois desta resposta.</b> Só foram mantidos os preços de itens iguais. Confira todos com o fornecedor e anexe a proposta nova."}:null, lendo:false}; }
 
 function renderMapa(){
   const root=$("#mapaRoot"); const p=pedidos.find(x=>x.id===cot.pid);
@@ -2356,6 +2374,10 @@ function renderMapa(){
       ${R.length?`<button type="button" class="btn azul" id="mExport">Baixar mapa (Excel)</button><button type="button" class="btn azul" id="mExportPdf">Baixar mapa (PDF)</button>`:""}<button type="button" class="btn ghost" id="mFechar">Fechar ✕</button></div>
 
     ${cotEdit?editorHtml(p):`<div class="row"><button type="button" class="btn primary" id="mNova">+ Adicionar resposta de fornecedor</button><span class="hint">Anexe a nossa planilha preenchida pelo fornecedor, leia o orçamento dele com o Claude ou digite os preços.</span></div>`}
+
+    ${A.escolhaAntiga?`<div class="notice err"><b>Os itens do pedido mudaram depois que os vencedores foram salvos.</b> A escolha anterior não vale mais: confira e salve de novo.</div>`:""}
+    ${cot.antigas.length?`<div class="notice err"><b>Fora da comparação (os itens do pedido mudaram depois da resposta):</b> peça nova cotação, ou corrija em <b>Conferir</b>.
+      ${cot.antigas.map(r=>`<div class="row" style="gap:8px;margin-top:6px"><span><b>${esc(r.fornecedor)}</b></span><span class="spacer"></span>${r.anexo?`<button type="button" class="linkbtn" data-ranx="${esc(r.id)}">📎 Proposta anterior</button>`:""}${r.origem==="reaproveitada"?"":`<button type="button" class="btn ghost sm" data-redit="${esc(r.id)}">Conferir</button>`}<button type="button" class="btn ghost sm" data-rdel="${esc(r.id)}" style="${cotDel===r.id?"color:var(--bad)":""}">${cotDel===r.id?"Confirmar remoção":"Remover"}</button></div>`).join("")}</div>`:""}
 
     ${R.length?`
     <div class="summary">
@@ -2493,8 +2515,8 @@ function ligarMapa(p, A){
   document.querySelectorAll("[data-mot]").forEach(inp=>inp.onchange=()=>{ const A2=analiseCot(p); escolha=(escolha&&escolha.length===A2.N)?escolha:A2.venc.slice(); const mot=A2.motivos.slice(); mot[+inp.dataset.mot]=inp.value.trim();
     cot.decisao={...(cot.decisao||{}), vencedores:escolha.slice(), motivos:mot, _local:true}; const m=$("#mDecMsg"); if(m) m.textContent="Alterações na escolha ainda não salvas."; });
   on("mReceb", ()=>liberarRecebimento(p));
-  document.querySelectorAll("[data-ranx]").forEach(b=>b.onclick=()=>{ const r=cot.respostas.find(x=>x.id===b.dataset.ranx); if(r&&r.anexo) baixarAnexoResposta(r.anexo, `Proposta ${r.fornecedor} - ${p.protocolo}`); });
-  document.querySelectorAll("[data-redit]").forEach(b=>b.onclick=()=>{ const r=cot.respostas.find(x=>x.id===b.dataset.redit); if(r){ editarResposta(r,p); renderMapa(); window.scrollTo?.(0,0); $(".mapa").scrollTop=0; } });
+  document.querySelectorAll("[data-ranx]").forEach(b=>b.onclick=()=>{ const r=cot.todas.find(x=>x.id===b.dataset.ranx); if(r&&r.anexo) baixarAnexoResposta(r.anexo, `Proposta ${r.fornecedor} - ${p.protocolo}`); });
+  document.querySelectorAll("[data-redit]").forEach(b=>b.onclick=()=>{ const r=cot.todas.find(x=>x.id===b.dataset.redit); if(r){ editarResposta(r,p); renderMapa(); window.scrollTo?.(0,0); $(".mapa").scrollTop=0; } });
   document.querySelectorAll("[data-rdel]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.rdel; if(cotDel!==id){ cotDel=id; renderMapa(); return; }
     cotDel=null; try{ await db.doc(`data/suprimentos/cotacoes/${p.id}/respostas/${id}`).delete(); desindexarResposta(p.id, id); toast("Resposta removida"); }catch(e){ toast("Não foi possível remover"); } });
   if(cotEdit) ligarEditor(p);
@@ -2509,7 +2531,7 @@ async function salvarDecisao(p, excecaoNova){
     if(imp.length){ toast(`Fornecedor impedido entre os escolhidos: ${imp.map(f=>f.nome).join(", ")}. Escolha outro.`); return; } }
   const S=checarSaldo(p, A.totalEscolhido);
   if(S.estoura && !S.excOk && !excecaoNova){ toast("Sem saldo no teto mensal desta categoria. Veja o quadro de saldo."); $("#saldoBox")?.scrollIntoView({block:"center"}); return; }
-  const doc={vencedores:A.venc.map(v=>v||null), divisoes:A.divisoes||{}, motivos:A.motivos.map(m=>String(m||"").trim()), total:A.totalEscolhido, em:new Date().toISOString(), porNome:meuNome||""};
+  const doc={itensCotados:itensDoLink(p), vencedores:A.venc.map(v=>v||null), divisoes:A.divisoes||{}, motivos:A.motivos.map(m=>String(m||"").trim()), total:A.totalEscolhido, em:new Date().toISOString(), porNome:meuNome||""};
   try{ await db.doc(`data/suprimentos/cotacoes/${p.id}`).set(doc);
     if(S.linhas.length || gastos[p.id]) await gravarGasto(p, A.totalEscolhido, excecaoNova);
     await marcarHomologacaoPendente(p, doc);
@@ -2563,6 +2585,7 @@ async function baixarAnexoResposta(meta, prefixo){
 async function salvarResposta(p){
   const E=cotEdit, m=$("#ceMsg");
   const nome=(E.fornecedor||"").trim();
+  if(E.itensBase!==chaveItens(p.itens)){ m.textContent="Os itens do pedido mudaram enquanto você preenchia. Clique em Cancelar e abra a resposta de novo."; return; }
   if(!nome){ m.textContent="Escolha ou digite o fornecedor."; $("#ceForn").classList.add("invalid"); return; }
   if(!E.precos.some(v=>v!=null)){ m.textContent="Nenhum preço preenchido."; return; }
   const faltaCond=[["prazoEntrega","cePrazo","prazo de entrega"],["validade","ceVal","validade da proposta"],["pagamento","cePag","condição de pagamento"],["frete","ceFrete","frete"]].filter(([k])=>!String(E[k]||"").trim());
@@ -2570,7 +2593,7 @@ async function salvarResposta(p){
   if(E.origem!=="reaproveitada" && !E.anexoNovo && !(E.anexo && !E.anexoRm)){ m.innerHTML='<b style="color:var(--bad)">Anexe a proposta do fornecedor em papel timbrado e assinada</b> (Regulamento de Compras, Art. 11, §2º). Use o campo 📎 acima.'; document.querySelector("#ceAnx")?.closest(".pstep")?.scrollIntoView({block:"center"}); return; }
   const doc={fornecedor:nome, fid:(E.fid&&E.fid!=="__outro")?E.fid:"", origem:E.origem==="link"?"manual":E.origem, arquivoNome:E.arquivoNome||"",
     precos:E.precos.map(v=>v==null?null:Math.round(v*10000)/10000), marcas:E.marcas.map(x=>x||""), obsItens:E.obsItens.map(x=>x||""),
-    prazoEntrega:E.prazoEntrega, validade:E.validade, pagamento:E.pagamento, frete:E.frete, obs:E.obs, nItens:(p.itens||[]).length,
+    prazoEntrega:E.prazoEntrega, validade:E.validade, pagamento:E.pagamento, frete:E.frete, obs:E.obs, nItens:(p.itens||[]).length, itensCotados:itensDoLink(p),
     cotadoEm:E.cotadoEm||new Date().toISOString(), ...(E.origemPedido?{origemPedido:E.origemPedido}:{}), anexo:E.anexoRm?null:(E.anexo||null),
     em:new Date().toISOString(), porNome:meuNome||""};
   $("#ceSave").disabled=true;
