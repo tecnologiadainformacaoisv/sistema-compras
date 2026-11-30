@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.5.4</b> · atualizada em 30/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.0</b> · atualizada em 30/11/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1089,7 +1089,7 @@ function blocoEnvio(p,a){
     <label class="f">Fornecedor<select id="envForn"><option value="">Escolha o fornecedor</option>${lista.map(x=>`<option value="${esc(x.id)}"${x.id===envioUI.fid?" selected":""}>${esc(x.nome)}${(x.categorias||[]).map(catAtual).includes(c)?" ★":""}${x.impedimento?" ⛔ IMPEDIDO":""}${exclusivoOk(x)?" · exclusivo":""}</option>`).join("")}</select></label>
     ${f&&f.impedimento?`<div class="notice err"><b>⛔ ${esc(f.nome)} está impedido</b> (Regulamento, Art. 5º): ${esc(f.impedimento.motivo)}. Não é possível enviar pedido de cotação para este fornecedor.</div>`:""}
     ${f&&exclusivoOk(f)?`<div class="notice ok"><b>Fornecedor exclusivo</b> (carta válida até ${isoBR(exclusivoAte(f))}): ${esc(f.exclusividade.objeto)}.</div>`:""}
-    ${f?(()=>{ const r=certResumo(f); return r.pior>=1?`<div class="notice ${r.pior>=3?"err":"info"}"><b>Certidões de ${esc(f.nome)}:</b> ${certDetalhe(r)||esc(r.txt)}. ${r.pior>=2?"Atualize antes de fechar a compra (Fornecedores cadastrados → Certidões).":""}</div>`:`<div class="hint">${certPill(f)}</div>`; })():""}
+    ${f?(()=>{ const r=certResumo(f); return r.pior>=1?`<div class="notice ${r.pior>=3?"err":"info"}"><b>Certidões de ${esc(f.nome)}:</b> ${certDetalhe(r)||esc(r.txt)}. ${r.pior>=2?(liberacaoAtiva(f)?`Liberado como fornecedor confiável até ${isoBR(f.liberacao.ate)}.`:"Atualize antes de fechar a compra (Fornecedores cadastrados → Certidões)."):""}</div>`:`<div class="hint">${certPill(f)}</div>`; })():""}
     ${f?`<div class="hint">${f.cnpj?"CNPJ: <b>"+esc(fmtCnpj(f.cnpj))+"</b> · ":""}${f.whatsapp?"WhatsApp: <b>"+esc(fmtWpp(f.whatsapp))+"</b>":"Sem WhatsApp"} · ${f.email?"E-mail: <b style='user-select:all'>"+esc(f.email)+"</b>":"Sem e-mail"}</div>`:`<div class="hint">★ = atende a categoria deste pedido.</div>`}
     <div class="sendrow">
       <button type="button" class="btn azul" id="envXlsx"${f&&f.impedimento?" disabled":""}>Baixar planilha (opcional)</button>
@@ -1176,13 +1176,21 @@ function renderForn(){
   $("#fornCount").innerHTML = fornecedores.length?`(${fornecedores.length})${nIrreg?` · <span style="color:var(--bad)">${nIrreg} com certidão a atualizar ou irregular</span>`:""}`:"";
   const el=$("#fornList");
   if(!fornecedores.length){ el.innerHTML=`<p class="hint" style="margin:0">Nenhum fornecedor cadastrado. Cadastre abaixo para enviar pedidos de cotação direto do pedido.</p>`; return; }
-  el.innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Fornecedor</th><th>Certidões</th><th>WhatsApp</th><th>E-mail</th><th>Categorias</th><th></th></tr></thead><tbody>${fornecedores.slice().sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")).map(f=>`<tr>
+  const libs=fornecedores.filter(f=>liberacaoAtiva(f) && certResumo(f).pior>=2);
+  const interruptor=souDona?`<button type="button" class="btn ghost sm" id="libChave">${excecoesOff?"Voltar a aceitar exceções":"Não aceitar mais exceções"}</button>`:"";
+  const blocoLibs=excecoesOff?`<div class="notice info"><b>Exceções de regularidade desativadas:</b> nenhum fornecedor é liberado com certidão pendente. ${interruptor}</div>`
+    : libs.length?`<div class="notice info"><b>Fornecedores liberados como confiáveis (${libs.length})</b>${libs.map(f=>`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><span><b>${esc(f.nome)}</b> até ${isoBR(f.liberacao.ate)} · ${esc(f.liberacao.porNome||"-")}: ${esc(f.liberacao.motivo)}</span><span class="spacer"></span>${botaoRetirar(f)}</div>`).join("")}${interruptor?`<div class="row" style="margin-top:8px">${interruptor}</div>`:""}</div>`
+    : interruptor?`<div class="row" style="margin-bottom:6px"><span class="hint">Nenhum fornecedor liberado como confiável.</span><span class="spacer"></span>${interruptor}</div>`:"";
+  el.innerHTML=blocoLibs+`<div class="tbl-wrap"><table><thead><tr><th>Fornecedor</th><th>Certidões</th><th>WhatsApp</th><th>E-mail</th><th>Categorias</th><th></th></tr></thead><tbody>${fornecedores.slice().sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")).map(f=>`<tr>
     <td><b>${esc(f.nome)}</b>${f.impedimento?' <span class="pill c-bad">⛔ Impedido</span>':""}${exclusivoOk(f)?' <span class="pill c-ok">Exclusivo</span>':""}${(f.cadastro&&f.cadastro.fantasia)?`<br><span class="hint">${esc(f.cadastro.fantasia)}</span>`:""}<br><span class="hint mono">${f.cnpj?esc(fmtCnpj(f.cnpj)):'<span style="color:var(--bad)">sem CNPJ</span>'}</span>${f.contato?`<br><span class="hint">${esc(f.contato)}</span>`:""}${cadIncompleto(f).length?`<br><span class="hint" style="color:var(--warn)">Cadastro sumário incompleto</span>`:""}</td><td>${certPill(f)}<br><button type="button" class="btn ghost sm" data-fcert="${esc(f.id)}" style="margin-top:4px">${certUI.fid===f.id?"Aberto abaixo ▾":"Ver / atualizar"}</button></td><td>${esc(fmtWpp(f.whatsapp))||"—"}</td><td style="overflow-wrap:anywhere">${esc(f.email)||"—"}</td>
     <td class="hint">${(f.categorias||[]).map(c=>esc(catAtual(c))).join(", ")||"Todas"}</td>
     <td style="white-space:nowrap"><button type="button" class="btn ghost" data-fed="${esc(f.id)}">Editar</button><button type="button" class="btn ghost" data-fimp="${esc(f.id)}" style="${f.impedimento?"color:var(--bad)":""}">${f.impedimento?"Impedido":"Impedir"}</button><button type="button" class="btn ghost" data-fdel="${esc(f.id)}" style="${fornDel===f.id?"color:var(--bad)":""}">${fornDel===f.id?"Confirmar remoção":"Remover"}</button></td></tr>`).join("")}</tbody></table></div>`;
   el.querySelectorAll("[data-fcert]").forEach(b=>b.onclick=()=>{ abrirCertidoes(b.dataset.fcert); renderForn(); });
   el.querySelectorAll("[data-fimp]").forEach(b=>b.onclick=()=>{ impUI={fid:b.dataset.fimp, motivo:"", rel:""}; renderImp(); $("#impPanel")?.scrollIntoView({block:"center"}); });
-  renderCert(); renderImp();
+  renderCert(); renderImp(); ligarRetirar(el);
+  const chave=el.querySelector("#libChave"); if(chave) chave.onclick=async()=>{
+    if(!excecoesOff && chave.dataset.ok!=="1"){ chave.dataset.ok="1"; chave.textContent="Confirmar: suspender todas as exceções"; return; }
+    try{ await db.doc("config/excecoes").set({desativadas:!excecoesOff, em:new Date().toISOString(), porNome:meuNome||""}); excecoesOff=!excecoesOff; redesenharLiberacao(); }catch(e){ toast("Só as donas alteram essa opção"); } };
   el.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.fdel;
     if(fornDel!==id){ fornDel=id; renderForn(); return; }
     fornDel=null; try{ await db.doc("data/suprimentos/fornecedores/"+id).delete(); toast("Fornecedor removido"); }catch(e){ toast("Não foi possível remover"); } });
@@ -1406,7 +1414,7 @@ function certResumo(f){
   else { txt=(pior>=3?"CND irregular: ":"CND a atualizar: ")+probl.map(x=>x.t.curto).join(", "); cls=pior>=3?"c-bad":"c-warn"; }
   return {pior, txt, cls, lst, probl};
 }
-const certPill=f=>{ const r=certResumo(f); return `<span class="pill ${r.cls}" title="${esc(r.lst.map(x=>x.t.curto+": "+x.s.txt).join(" · "))}">${esc(r.txt)}</span>`; };
+const certPill=f=>{ const r=certResumo(f); return `<span class="pill ${r.cls}" title="${esc(r.lst.map(x=>x.t.curto+": "+x.s.txt).join(" · "))}">${esc(r.txt)}</span>${r.pior>=2&&liberacaoAtiva(f)?` <span class="pill c-warn">Confiável até ${isoBR(f.liberacao.ate)}</span>`:""}`; };
 const certDetalhe=r=>r.lst.filter(x=>x.s.nivel>=1).map(x=>`<b>${esc(x.t.curto)}</b>: ${esc(x.s.txt)}`).join(" · ");
 
 // leitura automática do texto do PDF
@@ -1871,6 +1879,8 @@ function montarAutorizacaoPdf(JsPDF, p, G){
     foot:[[{content:"VALOR TOTAL AUTORIZADO", colSpan:5}, {content:money(G.total), styles:{halign:"right"}}, ""]]});
   let y=doc.lastAutoTable.finalY+8; doc.setFontSize(9.5);
   ["Informar o número deste pedido de compra na nota fiscal.","Entregar somente os itens e quantidades acima, no local indicado. Itens diferentes do pedido podem ser recusados no recebimento.","Confirmar o recebimento deste pedido e a data prevista de entrega."].forEach(t=>{ const ls=doc.splitTextToSize("• "+t, W-2*M); if(y+ls.length*4.5>280){ doc.addPage(); y=20; } doc.text(ls, M, y); y+=ls.length*4.5+1.5; });
+  const lib=certBloqueio(f).liberacao;
+  if(lib){ const ls=doc.splitTextToSize(`Regularidade fiscal: pedido emitido com liberação excepcional (fornecedor confiável) por ${lib.porNome||"-"} em ${new Date(lib.em).toLocaleDateString("pt-BR")}, válida até ${isoBR(lib.ate)}.`, W-2*M); if(y+ls.length*4.5>280){ doc.addPage(); y=20; } doc.text(ls, M, y); y+=ls.length*4.5+1.5; }
   y+=16; if(y>275){ doc.addPage(); y=40; }
   doc.setDrawColor(...AZ); doc.line(W-M-80, y, W-M, y); doc.setFontSize(9.5);
   doc.text((andamento[p.id]||{}).responsavel||meuNome||"", W-M-40, y+5, {align:"center"}); doc.text("Setor de Suprimentos · Instituto São Vicente", W-M-40, y+10, {align:"center"});
@@ -1878,9 +1888,41 @@ function montarAutorizacaoPdf(JsPDF, p, G){
   return doc;
 }
 // certidões precisam estar em dia (emitidas no mês, válidas, negativas, CNPJ correto) para autorizar
+// ---------- fornecedor confiável: libera o pedido de compra com CND a atualizar, pendente ou vencida, até o fim do mês ----------
+// Banco: fornecedor.liberacao = {ate, motivo, pendencias, em, porNome, porId} · liberacoesAnteriores · config/excecoes {desativadas} (só a dona grava)
+let excecoesOff=false, libUI={fid:null, motivo:"", retirar:null};
+const fimDoMes=(hoje=hojeISO())=>{ const [a,m]=hoje.split("-").map(Number); return `${a}-${String(m).padStart(2,"0")}-${String(new Date(a,m,0).getDate()).padStart(2,"0")}`; };
+function liberacaoImpedida(f){ const cs=Object.values((f&&f.certidoes)||{});
+  if(f.impedimento) return "fornecedor impedido";
+  if(cs.some(c=>c&&c.situacao==="positiva")) return "há certidão positiva (com débitos)";
+  if(cs.some(c=>c&&c.cnpjConfere===false)) return "há certidão com CNPJ diferente do cadastro";
+  return ""; }
+function liberacaoAtiva(f){ const L=f&&f.liberacao; return L && !excecoesOff && hojeISO()<=L.ate && !liberacaoImpedida(f) ? L : null; }
+async function liberarFornecedor(f, motivo){
+  const L={ate:fimDoMes(), motivo, pendencias:certResumo(f).probl.map(x=>`${x.t.curto}: ${x.s.txt}`).join(" · "), em:new Date().toISOString(), porNome:meuNome||"", porId:myId||null};
+  const hist=[...(f.liberacoesAnteriores||[]), ...(f.liberacao?[f.liberacao]:[])].slice(-24);
+  await gravarForn(f,{liberacao:L, liberacoesAnteriores:hist}); f.liberacao=L; f.liberacoesAnteriores=hist; }
+async function retirarLiberacao(f){
+  const hist=[...(f.liberacoesAnteriores||[]), {...f.liberacao, retiradaEm:new Date().toISOString(), retiradaPor:meuNome||""}].slice(-24);
+  await gravarForn(f,{liberacao:null, liberacoesAnteriores:hist}); f.liberacao=null; f.liberacoesAnteriores=hist; }
+const redesenharLiberacao=()=>{ renderForn(); if(mapaAberto) renderMapa(); else if(openId) renderDrawer(); };
+const botaoRetirar=f=>`<button type="button" class="btn ghost sm" data-libret="${esc(f.id)}">${libUI.retirar===f.id?"Confirmar: retirar liberação":"Retirar liberação"}</button>`;
+function ligarRetirar(raiz){ raiz.querySelectorAll("[data-libret]").forEach(b=>b.onclick=async()=>{ const f=fornecedores.find(x=>x.id===b.dataset.libret); if(!f||!f.liberacao) return;
+  if(libUI.retirar!==f.id){ libUI.retirar=f.id; redesenharLiberacao(); return; }
+  libUI.retirar=null; try{ await retirarLiberacao(f); toast("Liberação retirada"); }catch(e){ toast("Não foi possível retirar a liberação"); } redesenharLiberacao(); }); }
+function blocoLiberar(f){
+  if(!f) return "";
+  if(excecoesOff) return `<span class="hint">Exceções de regularidade não estão sendo aceitas.</span>`;
+  const nao=liberacaoImpedida(f); if(nao) return `<span class="hint">Não pode ser liberado como fornecedor confiável: ${nao}.</span>`;
+  if(libUI.fid!==f.id) return `<div class="row"><button type="button" class="btn ghost" data-libabrir="${esc(f.id)}">Liberar como fornecedor confiável</button></div>`;
+  return `<label class="f">Motivo da liberação de ${esc(f.nome)} (obrigatório) · vale até ${isoBR(fimDoMes())}<textarea data-libmotivo style="min-height:60px">${esc(libUI.motivo)}</textarea></label>
+    <div class="row"><span class="spacer"></span><button type="button" class="btn ghost" data-libcancelar>Cancelar</button><button type="button" class="btn primary" data-libok="${esc(f.id)}">Liberar até ${isoBR(fimDoMes())}</button></div>`;
+}
+const avisoLiberado=(f,L)=>`<div class="notice info"><b>Liberado como fornecedor confiável até ${isoBR(L.ate)}</b> por ${esc(L.porNome||"-")}: ${esc(L.motivo)}<br>Pendências agora: ${certDetalhe(certResumo(f))}<div class="row" style="margin-top:6px">${botaoRetirar(f)}</div></div>`;
 function certBloqueio(f){ if(!f) return {bloq:true, txt:"Fornecedor fora do cadastro: cadastre com CNPJ e anexe as 5 certidões do mês."};
   if(f.impedimento) return {bloq:true, txt:`⛔ Fornecedor impedido (Art. 5º): ${esc(f.impedimento.motivo)}.`, fid:f.id, imped:true};
-  const c=certResumo(f); return c.pior>=2 ? {bloq:true, txt:certDetalhe(c), fid:f.id} : {bloq:false}; }
+  const c=certResumo(f); if(c.pior<2) return {bloq:false};
+  const L=liberacaoAtiva(f); return L ? {bloq:false, liberacao:L, fid:f.id} : {bloq:true, txt:certDetalhe(c), fid:f.id}; }
 function irParaCertidoes(fid){ fecharMapa(); closeDrawer(); setTab("painel"); setTimeout(()=>{ const fb=$("#fornBox"); if(fb) fb.open=true; if(fid) abrirCertidoes(fid); else fb&&fb.scrollIntoView({block:"start"}); }, 150); }
 function blocoAutorizacao(p, A){
   if(!A.decidido) return `<div class="panel" style="gap:8px" id="afBox"><h3>Pedido de compra</h3><span class="hint">Salve a escolha dos vencedores para liberar o pedido de compra de cada fornecedor.</span></div>`;
@@ -1895,10 +1937,12 @@ function blocoAutorizacao(p, A){
       if(CB.bloq) return `<div class="afcard bloq">
         <div class="row" style="gap:8px;flex-wrap:wrap"><b>${esc(G.r.fornecedor)}</b><span class="mono hint">${esc(G.numero)}</span><span class="pill c-bad">Pedido de compra bloqueado</span><span class="spacer"></span><b>${money(G.total)}</b><span class="hint">· ${G.itens.length} item(ns)</span></div>
         <div class="notice err"><b>Não é possível emitir o pedido de compra para este fornecedor.</b><br>${CB.txt}<br>Atualize as certidões do fornecedor (emitidas no mês atual, válidas e negativas) e volte aqui.</div>
+        ${CB.imped?"":blocoLiberar(f)}
         <div class="row"><button type="button" class="btn navy" data-afcert="${esc(CB.fid||"")}">Atualizar certidões do fornecedor</button>${env.length?`<span class="hint">Já enviada antes: ${env.slice().reverse().map(e=>`${esc(e.canal)} · ${fmtData(e.em)}`).join(" | ")}</span>`:""}</div>
       </div>`;
       return `<div class="afcard${env.length&&!mudou?" ok":""}">
         <div class="row" style="gap:8px;flex-wrap:wrap"><b>${esc(G.r.fornecedor)}</b><span class="mono hint">${esc(G.numero)}</span>${c?`<span class="pill ${c.cls}">${esc(c.txt)}</span>`:""}<span class="spacer"></span><b>${money(G.total)}</b><span class="hint">· ${G.itens.length} item(ns)</span></div>
+        ${CB.liberacao?avisoLiberado(f,CB.liberacao):""}
         ${mudou?`<div class="notice err">A escolha mudou depois do envio (enviado: ${money(reg.total)}; agora: ${money(G.total)}). Envie o pedido de compra atualizado.</div>`:""}
         <div class="sendrow">
           <button type="button" class="btn azul" data-afpdf="${esc(G.rid)}">1. Baixar pedido de compra (PDF)</button>
@@ -1913,9 +1957,11 @@ function blocoAutorizacao(p, A){
   </div>`;
 }
 async function registrarAutorizacao(p, G, canal){
-  if(certBloqueio(fornDaResposta(G.r)).bloq){ toast("Pedido de compra bloqueado para este fornecedor"); return; }
+  const CB=certBloqueio(fornDaResposta(G.r));
+  if(CB.bloq){ toast("Pedido de compra bloqueado para este fornecedor"); return; }
+  const excecao=CB.liberacao?{motivo:CB.liberacao.motivo, porNome:CB.liberacao.porNome, em:CB.liberacao.em, ate:CB.liberacao.ate, pendencias:CB.liberacao.pendencias}:null;
   const D=(afDoc.data&&afDoc.data.porRid)||{}, ant=D[G.rid]||{}, now=new Date().toISOString();
-  const porRid={...D, [G.rid]:{numero:G.numero, fornecedor:G.r.fornecedor, total:G.total, itens:G.itens.length, envios:[...(ant.envios||[]), {canal, em:now, porNome:meuNome||""}].slice(-20)}};
+  const porRid={...D, [G.rid]:{numero:G.numero, fornecedor:G.r.fornecedor, total:G.total, itens:G.itens.length, envios:[...(ant.envios||[]), {canal, em:now, porNome:meuNome||"", ...(excecao?{excecao}:{})}].slice(-20)}};
   try{
     await db.doc(`data/suprimentos/autorizacoes/${p.id}`).set({porRid, atualizadoEm:now});
     afDoc.data={porRid};
@@ -1941,6 +1987,15 @@ function ligarAutorizacao(p, A){
     try{ const ExcelJS=await carregarExcelJS(); await xlBaixar(montarAutorizacaoXlsx(ExcelJS,p,g), `Pedido de compra ${g.numero} - ${g.r.fornecedor}.xlsx`); toast("Pedido de compra baixado. Anexe na conversa com o fornecedor."); }
     catch(e){ if(e?.code!=="declined") toast("Não foi possível gerar a autorização"); } });
   document.querySelectorAll("[data-afcert]").forEach(b=>b.onclick=()=>irParaCertidoes(b.dataset.afcert));
+  const caixa=document.getElementById("afBox");
+  ligarRetirar(caixa);
+  caixa.querySelectorAll("[data-libabrir]").forEach(b=>b.onclick=()=>{ libUI={fid:b.dataset.libabrir, motivo:"", retirar:null}; redesenharLiberacao(); });
+  caixa.querySelectorAll("[data-libmotivo]").forEach(t=>t.oninput=()=>{ libUI.motivo=t.value; t.classList.remove("invalid"); });
+  caixa.querySelectorAll("[data-libcancelar]").forEach(b=>b.onclick=()=>{ libUI.fid=null; redesenharLiberacao(); });
+  caixa.querySelectorAll("[data-libok]").forEach(b=>b.onclick=async()=>{ const f=fornecedores.find(x=>x.id===b.dataset.libok), motivo=libUI.motivo.trim();
+    if(!f || excecoesOff || liberacaoImpedida(f)) return;
+    if(motivo.length<10){ caixa.querySelector("[data-libmotivo]")?.classList.add("invalid"); toast("Escreva o motivo (pelo menos 10 caracteres)"); return; }
+    b.disabled=true; try{ await liberarFornecedor(f, motivo); libUI.fid=null; toast(`${f.nome} liberado até ${isoBR(f.liberacao.ate)}`); redesenharLiberacao(); }catch(e){ b.disabled=false; toast("Não foi possível salvar a liberação"); } });
   document.querySelectorAll("[data-afpdf]").forEach(b=>b.onclick=async()=>{ const g=G(b.dataset.afpdf); if(certBloqueio(fornDaResposta(g.r)).bloq) return; if(!downloads){ toast("Download indisponível nesta visualização"); return; }
     try{ const J=await carregarJsPDF(); const d=montarAutorizacaoPdf(J,p,g); await downloads.save({filename:`Pedido de compra ${g.numero} - ${g.r.fornecedor}.pdf`, data:new Uint8Array(d.output("arraybuffer"))}); toast("Pedido de compra em PDF baixado. Anexe na conversa com o fornecedor."); }
     catch(e){ if(e?.code!=="declined") toast("Não foi possível gerar o PDF. Tente o Excel."); } });
@@ -2090,6 +2145,8 @@ function resumoProcessoPdf(J, p, D){
   if(!D.Gs.length) kv([["Pedidos de compra","Vencedores ainda não definidos."]]);
   else tab({head:[["Pedido","Fornecedor","CNPJ","Valor","Envio","Certidões (situação na geração)"]], body:D.Gs.map(G=>{ const f=fornDaResposta(G.r), env=(D.af[G.rid]||{}).envios||[], c=f?certResumo(f):null;
       return [G.numero, T(G.r.fornecedor), f&&f.cnpj?fmtCnpj(f.cnpj):"-", money(G.total), env.length?T(env.map(e=>`${e.canal} ${fmtData(e.em)}`).join("; ")):"não enviado", c?T(c.lst.map(x=>`${x.t.curto}: ${x.s.txt}`).join(" | ")):"fora do cadastro"]; }), styles:{fontSize:7.5, cellPadding:1.2}, columnStyles:{0:{cellWidth:34},1:{cellWidth:28},2:{cellWidth:31},3:{cellWidth:22,halign:"right"},4:{cellWidth:24}}});
+  D.Gs.forEach(G=>{ const f=fornDaResposta(G.r), enviada=((D.af[G.rid]||{}).envios||[]).map(e=>e.excecao).filter(Boolean).pop(), x=enviada||(f&&certBloqueio(f).liberacao);
+    if(x) kv([["Exceção de regularidade", T(`${G.r.fornecedor}: fornecedor confiável, liberado por ${x.porNome||"-"} em ${fmtData(x.em)}, até ${isoBR(x.ate)}. Motivo: ${x.motivo}. Pendências na liberação: ${x.pendencias||"-"}.`)]]); });
   sec("5. Recebimento");
   const R=D.and.recebimento;
   if(!R) kv([["Lista de recebimento","Ainda não liberada para a unidade."]]);
@@ -2471,11 +2528,12 @@ function editorHtml(p){
 
 function fornDaResposta(r){ const norm=s=>semAcento(s).trim(); return fornecedores.find(x=>x.id===r.fid) || fornecedores.find(x=>norm(x.nome)===norm(r.fornecedor)); }
 function certAvisoMapa(R, A){
-  const venc=new Set(A.rids||(A.venc||[]).filter(Boolean)), linhas=[];
+  const venc=new Set(A.rids||(A.venc||[]).filter(Boolean)), linhas=[], liberados=[];
   R.forEach(r=>{ const f=fornDaResposta(r); const vence=venc.has(r.id);
     if(!f){ if(vence) linhas.push(`<b>${esc(r.fornecedor)}</b>: não está no cadastro, certidões não conferidas`); return; }
-    const c=certResumo(f); if(c.pior>=2 && vence) linhas.push(`<b>${esc(f.nome)}</b>: ${certDetalhe(c)}`); });
-  return linhas.length?`<div class="notice err"><b>Certidões a resolver dos fornecedores escolhidos</b> (a escolha pode ser salva, mas o <b>pedido de compra fica bloqueado</b> até as certidões estarem atualizadas):<br>${linhas.join("<br>")}</div>`:"";
+    const c=certResumo(f); if(c.pior>=2 && vence){ const L=liberacaoAtiva(f); if(L) liberados.push(`<b>${esc(f.nome)}</b> (até ${isoBR(L.ate)}): ${certDetalhe(c)}`); else linhas.push(`<b>${esc(f.nome)}</b>: ${certDetalhe(c)}`); } });
+  const aviso=liberados.length?`<div class="notice info"><b>Liberado como fornecedor confiável</b>, com certidões pendentes:<br>${liberados.join("<br>")}</div>`:"";
+  return linhas.length?`<div class="notice err"><b>Certidões a resolver dos fornecedores escolhidos</b> (a escolha pode ser salva, mas o <b>pedido de compra fica bloqueado</b> até as certidões estarem atualizadas):<br>${linhas.join("<br>")}</div>`+aviso:aviso;
 }
 function ligarMapa(p, A){
   const on=(id,fn)=>{ const el=$("#"+id); if(el) el.onclick=fn; };
@@ -3290,6 +3348,7 @@ resetForm();
     render();
   }
 
+  db.doc("config/excecoes").onSnapshot(d=>{ excecoesOff=!!(d.exists&&d.data().desativadas); redesenharLiberacao(); }, ()=>{});
   db.doc("config/tetos").onSnapshot(d=>{ tetos=d.exists?(d.data().itens||[]):[]; atualizarSaldoViews(); }, ()=>{});
   // equipe definida pela dona da página
   db.doc("config/equipe").onSnapshot(d=>{

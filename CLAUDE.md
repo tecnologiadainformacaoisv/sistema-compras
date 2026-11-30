@@ -56,7 +56,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ## Retomar daqui (sessão encerrada em 2026-11-30)
 
-**Em produção: versão 0.5.4.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 0.6.0.** Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Revisão técnica de 30/11 (os 🟡 seguem abertos)
 - ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -68,13 +68,10 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 - 🟡 Manual do fornecedor afirma justificativa obrigatória acima do menor preço e mínimo de 3 fornecedores; o sistema não trava nenhum dos dois. Confirmar com a gestora (se mudar o texto, regerar o PDF).
 - 💡 Comparar `obs` dos itens (JS e SQL); "Responder até" da planilha usar a validade do link; especificação na planilha da página do fornecedor; desempate pela data da 1ª resposta e aviso de fornecedor duplicado no mapa.
 
-### Perguntas em aberto (o usuário vai responder na próxima sessão)
-Exceção **"Fornecedor confiável"** (fornecedores-chave seguem com CND irregular; a gestora quer que as exceções acabem aos poucos):
-1. Quem libera: só a gestão (donos e marca Gestão) ou qualquer assistente?
-2. Validade padrão da liberação: fim do mês?
-3. Certidão **positiva** (com débitos) pode ser liberada? (Sugestão: não.)
-
-Proposta apresentada: botão no pedido de compra bloqueado ("Liberar como fornecedor confiável"), motivo obrigatório e validade, gravado no cadastro do fornecedor, selo no cadastro/mapa, registro no pedido de compra e no processo em PDF, lista de exceções no painel e um interruptor de dono "não aceitar mais exceções". Nunca liberar CNPJ diferente nem fornecedor impedido. Se não responder e pedir para seguir: gestão libera, até o fim do mês, positiva bloqueada.
+### Fornecedor confiável (0.6.0, 30/11)
+Libera o pedido de compra com certidão a atualizar, pendente ou vencida. Quem libera: assistente ou gestão; motivo obrigatório; vale até o fim do mês corrente. Gravado em `fornecedor.liberacao` (histórico em `liberacoesAnteriores`); o envio do pedido de compra guarda a exceção usada. Donas têm o botão que suspende todas (`config/excecoes`). Nunca libera: CNPJ diferente, fornecedor impedido, certidão positiva.
+- **Aberto:** certidão **positiva** (com débitos) pode ser liberada? O usuário pediu para aguardar; segue bloqueada.
+- A trava de certidões (e a liberação) vale no navegador, não no banco, como antes.
 
 Outras para confirmar com a gestora:
 - Link emergencial vale **1 dia útil** (manual dela, aplicado na 0.5.3); antes ela havia dito 3.
@@ -123,7 +120,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.5.4 em 2026-11-30).
+- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.0 em 2026-11-30).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
