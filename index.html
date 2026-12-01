@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.5</b> · atualizada em 01/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.6</b> · atualizada em 01/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -2442,7 +2442,7 @@ function renderMapa(){
       return `<br><span class="pill ${ok?"c-ok":"c-bad"}">${ok?"Cotação válida até":"Cotação vencida em"} ${fmtDiaISO(fim)} (${VALIDADE_COTACAO_DIAS} dias)</span>`; })()}</div><span class="spacer"></span>
       ${R.length?`<button type="button" class="btn azul" id="mExport">Baixar mapa (Excel)</button><button type="button" class="btn azul" id="mExportPdf">Baixar mapa (PDF)</button>`:""}<button type="button" class="btn ghost" id="mFechar">Fechar ✕</button></div>
 
-    ${cotEdit?editorHtml(p):`<div class="row"><button type="button" class="btn primary" id="mNova">+ Adicionar resposta de fornecedor</button><span class="hint">Anexe a nossa planilha preenchida pelo fornecedor, leia o orçamento dele com o Claude ou digite os preços.</span></div>`}
+    ${cotEdit?editorHtml(p):`<div class="row"><button type="button" class="btn primary" id="mNova">+ Adicionar resposta de fornecedor</button><span class="hint">Anexe a nossa planilha preenchida pelo fornecedor ou digite os preços.</span></div>`}
 
     ${A.escolhaAntiga?`<div class="notice err"><b>Os itens do pedido mudaram depois que os vencedores foram salvos.</b> A escolha anterior não vale mais: confira e salve de novo.</div>`:""}
     ${cot.antigas.length?`<div class="notice err"><b>Fora da comparação (os itens do pedido mudaram depois da resposta):</b> peça nova cotação, ou corrija em <b>Conferir</b>.
