@@ -90,7 +90,7 @@ Revisão de 01/12 antes do teste com fornecedor (sem bloqueio no código):
 Respostas da gestora (01/12, aplicadas na 0.6.4):
 - Link de cotação vale **3 dias úteis** em todo pedido, inclusive emergencial. O quadro de prazos do pedido segue com 2 dias úteis para o emergencial (1 cotação + 1 entrega): confirmar se muda.
 - **Concluir** só com a entrega conferida pela unidade. Aplicado exigindo também nenhuma divergência: confirmar esse caso.
-- Contatos no manual (01/12, áudio dela): nome, e-mail e telefone de cada assistente, no lugar do e-mail único do Setor. Confirmar os e-mails de duas pessoas da lista (um veio com espaço, outro é Gmail e precisaria de convite para entrar no sistema).
+- Contatos no manual (01/12, áudio dela): nome, e-mail e telefone de cada assistente, no lugar do e-mail único do Setor. Confirmado (01/12): e-mail geral do instituto é o do rodapé do timbrado, cada assistente usa o seu e o Setor de Compras é compras@; o manual traz os três. Lista de assistentes conferida (todos institucionais).
 - **Timbrado novo** (recebido em 01/12, `docs/manuais/fonte/timbrado.png`): aplicado no manual do fornecedor; usar também nos manuais v3.2. O rodapé dele traz o e-mail institutosaovicente@gmail.com, diferente do compras@ citado no texto.
 
 ### Pendente
