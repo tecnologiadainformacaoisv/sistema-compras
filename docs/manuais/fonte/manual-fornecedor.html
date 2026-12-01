@@ -4,12 +4,17 @@
 <meta charset="utf-8">
 <title>Manual do Fornecedor - Compras ISV</title>
 <style>
-@page{size:A4;margin:18mm 17mm 18mm 17mm}
+@page{size:A4;margin:0}
+/* papel timbrado: o fundo se repete em todas as páginas; o cabeçalho e o rodapé vazios da tabela reservam o espaço dele */
+.timbre{position:fixed;top:0;left:0;width:210mm;height:296.8mm;z-index:-1}
+table.folha{width:100%;margin:0;page-break-inside:auto;font-size:inherit}
+table.folha>thead>tr>td,table.folha>tfoot>tr>td,table.folha>tbody>tr>td{border:0;background:none;padding:0 17mm}
+table.folha>thead>tr>td{height:31mm}
+table.folha>tfoot>tr>td{height:34mm}
 *{box-sizing:border-box}
 body{margin:0;font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:11pt;line-height:1.45;color:#1a1a1a}
-.capa{height:250mm;display:flex;flex-direction:column;padding-top:28mm;page-break-after:always}
-.capa img{width:72mm}
-.capa .sup{margin-top:26mm;color:#4CAF50;font-weight:700;letter-spacing:.3em;font-size:10pt}
+.capa{height:228mm;display:flex;flex-direction:column;padding-top:14mm;break-after:page}
+.capa .sup{margin-top:14mm;color:#4CAF50;font-weight:700;letter-spacing:.3em;font-size:10pt}
 .capa h1{font-size:30pt;color:#002060;margin:6px 0 10px}
 .capa .linha{border-top:3px solid #4CAF50;margin-bottom:14px}
 .capa .para{color:#5B6880;font-size:13pt;margin-bottom:22px}
@@ -27,14 +32,13 @@ tr:nth-child(even) td{background:#F5F7FA}
 .box.at{border-color:#C98A00;background:#FFF7E1}
 .box b:first-child{display:block;color:#002060;margin-bottom:3px}
 .box.at b:first-child{color:#8A5A00}
-.cab{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #DCE2EB;padding-bottom:6px;margin-bottom:12px;color:#5B6880;font-size:9pt}
-.cab img{height:30px}
 </style>
 </head>
 <body>
+<img class="timbre" src="data:image/png;base64,{{TIMBRADO}}" alt="">
+<table class="folha"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
 
 <section class="capa">
-  <img src="data:image/png;base64,{{LOGO}}" alt="Instituto São Vicente">
   <div class="sup">SISTEMA DE SOLICITAÇÕES DE COMPRAS</div>
   <h1>Manual do Fornecedor</h1>
   <div class="linha"></div>
@@ -43,8 +47,6 @@ tr:nth-child(even) td{background:#F5F7FA}
   <p>As regras seguem o <b>Regulamento de Aquisição de Bens e Serviços do ISV</b>. Seguir este manual evita propostas recusadas, pedidos de compra bloqueados e atrasos no pagamento.</p>
   <div class="rod">Instituto São Vicente (ISV) · Setor de Suprimentos<br>Versão 1.2 · Dezembro de 2026</div>
 </section>
-
-<div class="cab"><img src="data:image/png;base64,{{LOGO}}" alt=""><span>Manual do Fornecedor · Compras ISV</span></div>
 
 <h2>1. Como o ISV compra</h2>
 <p>Toda compra do ISV segue o mesmo caminho:</p>
@@ -237,5 +239,6 @@ tr:nth-child(even) td{background:#F5F7FA}
   <tr><td><b>Sou o único fornecedor do produto. Preciso cotar?</b></td><td>Envie a carta de exclusividade (válida por 6 meses).</td></tr>
 </table>
 <div class="box"><b>Fale com o Setor de Suprimentos</b>Responda diretamente ao assistente de compras que enviou o pedido de cotação ou de compra, informando sempre o número do pedido.<br>Setor de Suprimentos · Instituto São Vicente · e-mail compras@institutosaovicente.com.br · telefone (88) 3536-1280 · BR 230, Bairro Virgílio de Aguiar Gurgel, Lavras da Mangabeira – CE, CEP 63300-000.</div>
+</td></tr></tbody></table>
 </body>
 </html>
