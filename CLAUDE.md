@@ -56,7 +56,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ## Retomar daqui (atualizado em 2026-12-01)
 
-**Em produção: versão 0.6.4** (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 0.6.5** (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Revisão técnica de 30/11 (os 🟡 seguem abertos)
 - ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -80,6 +80,10 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 - 🟡 Itens corrigidos depois de pedido de compra, exceção de teto ou lista de recebimento: esses registros antigos continuam valendo.
 - 🟡 O mapa aberto não se redesenha quando outro usuário muda o fornecedor; `libUI.retirar` não zera ao sair da tela; `redesenharLiberacao` com o pedido aberto pode apagar texto em digitação.
 - 💡 "Conferir" em resposta antiga sem lista de itens apaga todos os preços, mas o aviso diz que manteve os iguais.
+
+Revisão de 01/12 antes do teste com fornecedor (sem bloqueio no código):
+- 🟡 "Lançar à mão" nas 5 certidões sem PDF libera o pedido de compra (o PDF só é exigido para fornecedor confiável). Confirmar a regra com a gestora.
+- 💡 Tempo real filtra por coluna gerada (`parent`): se o evento não chegar, a resposta aparece pela consulta de 20 s. Observar no teste.
 
 Respostas da gestora (01/12, aplicadas na 0.6.4):
 - Link de cotação vale **3 dias úteis** em todo pedido, inclusive emergencial. O quadro de prazos do pedido segue com 2 dias úteis para o emergencial (1 cotação + 1 entrega): confirmar se muda.
@@ -129,7 +133,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.4 em 2026-12-01).
+- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.5 em 2026-12-01).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 

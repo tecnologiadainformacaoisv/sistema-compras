@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.4</b> · atualizada em 01/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.5</b> · atualizada em 01/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -944,7 +944,7 @@ function renderDrawer(){
 function bloqueioConcluir(p){
   if(!["comprada","pendencia","entregue"].includes(statusOf(p))) return "Disponível depois de marcada como comprada";
   const r=resumoConf(p); if(!r || !r.completo) return "Disponível depois que a unidade conferir a entrega";
-  return r.div ? "A conferência tem item com divergência" : ""; }
+  return r.div ? "A conferência tem item com divergência: quando o restante chegar, a unidade atualiza a conferência" : ""; }
 function etapasProcesso(p, a, s){
   const H=homolog[p.id], rc=resumoConf(p), temNF=s==="entregue";
   const idx=TRILHA.indexOf(s);
@@ -1524,7 +1524,7 @@ async function lerCertidaoArquivo(f, tipo, file){
   const head=new Uint8Array(await file.slice(0,5).arrayBuffer());
   if(String.fromCharCode(...head)!=="%PDF-"){ toast("O arquivo precisa ser um PDF"); return; }
   const buf=new Uint8Array(await file.arrayBuffer()); let bin=""; for(let i=0;i<buf.length;i+=0x8000) bin+=String.fromCharCode.apply(null, buf.subarray(i,i+0x8000));
-  certUI={...certUI, tipo, lendo:true, arquivo:{nome:file.name, tamanho:file.size, b64:btoa(bin)}, form:{emissao:"",validade:"",situacao:""}, aviso:null}; renderCert();
+  certUI={...certUI, tipo, cnpjConfere:null, lendo:true, arquivo:{nome:file.name, tamanho:file.size, b64:btoa(bin)}, form:{emissao:"",validade:"",situacao:""}, aviso:null}; renderCert();
   let L=null, via="";
   try{
     const r=await pdfParaConteudo(file);
