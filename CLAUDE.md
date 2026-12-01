@@ -44,7 +44,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 ├── docs/
 │   ├── documentacao-tecnica.md
 │   ├── LEIA-ME-pacote.md   ← leia-me original do pacote de entrega
-│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.2 (PDF local, fora do Git; fonte/)
+│   ├── manuais/            ← Solicitante e Assistente 4.0 (pdf); Fornecedor 1.2 (pdf local, fora do Git); fonte/
 │   ├── exemplos/           ← cotação, mapa (xlsx) e pedido de compra (pdf)
 │   └── referencias/        ← telas, esboço do Kanban, versão retirada (link do fornecedor)
 ├── libs/                   ← supabase.min.js (usada) + demais bibliotecas do pacote (a página ainda usa CDN para elas)
@@ -87,6 +87,8 @@ Revisão de 01/12 antes do teste com fornecedor (sem bloqueio no código):
 - 🟡 "Lançar à mão" nas 5 certidões sem PDF libera o pedido de compra (o PDF só é exigido para fornecedor confiável). Confirmar a regra com a gestora.
 - 💡 Tempo real filtra por coluna gerada (`parent`): se o evento não chegar, a resposta aparece pela consulta de 20 s. Observar no teste.
 
+- "Em análise" e "Aprovada": hoje nenhuma ação coloca pedido nessas situações (colunas vazias no quadro). Perguntar se somem ou se voltam a ser marcadas.
+
 Respostas da gestora (01/12, aplicadas na 0.6.4):
 - Link de cotação vale **3 dias úteis** em todo pedido, inclusive emergencial. O quadro de prazos do pedido segue com 2 dias úteis para o emergencial (1 cotação + 1 entrega): confirmar se muda.
 - **Concluir** só com a entrega conferida pela unidade. Aplicado exigindo também nenhuma divergência: confirmar esse caso.
@@ -94,8 +96,8 @@ Respostas da gestora (01/12, aplicadas na 0.6.4):
 - **Timbrado novo** (recebido em 01/12, `docs/manuais/fonte/timbrado.png`): aplicado no manual do fornecedor; usar também nos manuais v3.2. O rodapé dele traz o e-mail institutosaovicente@gmail.com, diferente do compras@ citado no texto.
 
 ### Pendente
-- Manuais do Assistente e do Solicitante **v3.2** (os v3.1 em `docs/manuais/` descrevem o claude.ai: conta Claude, arrastar cartão, "Atualizar situação", "Buscar dados", anexar planilha no envio, "Ler com o Claude", "marcar Comprada" à mão).
-- Manual do Fornecedor 1.2 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html`; gerar o PDF com `python docs/manuais/fonte/gerar.py` (aplica o timbrado e usa o Chrome headless). **Os contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): o PDF do fornecedor fica em `docs/manuais/` mas no `.gitignore`, nunca versionar.** Assistente e Solicitante: timbrado aplicado no .docx (`fonte/timbrar.py`) e PDF exportado pelo Word em 01/12; o texto segue na v3.1, desatualizado.
+- Manuais do Assistente e do Solicitante **4.0** feitos em 01/12 (sistema 1.0.0), fontes em `docs/manuais/fonte/`. Os .docx antigos saíram do repositório. Atualizar os manuais quando o fluxo mudar. O manual não cita exigência de e-mail institucional (pedido do usuário), mas o sistema ainda só deixa entrar domínio institucional ou convite: **nem todo solicitante tem e-mail institucional; faltam os e-mails deles para liberar**.
+- Manuais: `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). Contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): **o PDF do fornecedor fica em `docs/manuais/`, no `.gitignore`, nunca versionar.**
 - Não testado em produção: envio real de e-mail/WhatsApp, login de solicitante e assistente comuns, teto de saldo, anexos grandes, aparência dos PDFs.
 - Apagar o convite antigo `gerente.compras@` da tabela `convites`, se ainda constar.
 
