@@ -44,7 +44,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 ├── docs/
 │   ├── documentacao-tecnica.md
 │   ├── LEIA-ME-pacote.md   ← leia-me original do pacote de entrega
-│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.2 (só fonte/; PDF em dados/)
+│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.2 (PDF local, fora do Git; fonte/)
 │   ├── exemplos/           ← cotação, mapa (xlsx) e pedido de compra (pdf)
 │   └── referencias/        ← telas, esboço do Kanban, versão retirada (link do fornecedor)
 ├── libs/                   ← supabase.min.js (usada) + demais bibliotecas do pacote (a página ainda usa CDN para elas)
@@ -89,7 +89,7 @@ Respostas da gestora (01/12, aplicadas na 0.6.4):
 
 ### Pendente
 - Manuais do Assistente e do Solicitante **v3.2** (os v3.1 em `docs/manuais/` descrevem o claude.ai: conta Claude, arrastar cartão, "Atualizar situação", "Buscar dados", anexar planilha no envio, "Ler com o Claude", "marcar Comprada" à mão).
-- Manual do Fornecedor 1.2 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html`; gerar o PDF com `python docs/manuais/fonte/gerar.py` (aplica o timbrado e usa o Chrome headless). **O PDF sai em `dados/manuais/` e os contatos dos assistentes vêm de `dados/contatos-assistentes.csv`: dados pessoais, não versionar** (o PDF saiu do repositório em 01/12).
+- Manual do Fornecedor 1.2 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html`; gerar o PDF com `python docs/manuais/fonte/gerar.py` (aplica o timbrado e usa o Chrome headless). **Os contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): o PDF do fornecedor fica em `docs/manuais/` mas no `.gitignore`, nunca versionar.** Assistente e Solicitante: timbrado aplicado no .docx (`fonte/timbrar.py`) e PDF exportado pelo Word em 01/12; o texto segue na v3.1, desatualizado.
 - Retirar o texto "leia o orçamento dele com o Claude" do mapa.
 - Não testado em produção: envio real de e-mail/WhatsApp, login de solicitante e assistente comuns, teto de saldo, anexos grandes, aparência dos PDFs.
 - Apagar o convite antigo `gerente.compras@` da tabela `convites`, se ainda constar.
