@@ -44,7 +44,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 ├── docs/
 │   ├── documentacao-tecnica.md
 │   ├── LEIA-ME-pacote.md   ← leia-me original do pacote de entrega
-│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.2 (pdf + fonte/)
+│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.2 (só fonte/; PDF em dados/)
 │   ├── exemplos/           ← cotação, mapa (xlsx) e pedido de compra (pdf)
 │   └── referencias/        ← telas, esboço do Kanban, versão retirada (link do fornecedor)
 ├── libs/                   ← supabase.min.js (usada) + demais bibliotecas do pacote (a página ainda usa CDN para elas)
@@ -84,12 +84,12 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 Respostas da gestora (01/12, aplicadas na 0.6.4):
 - Link de cotação vale **3 dias úteis** em todo pedido, inclusive emergencial. O quadro de prazos do pedido segue com 2 dias úteis para o emergencial (1 cotação + 1 entrega): confirmar se muda.
 - **Concluir** só com a entrega conferida pela unidade. Aplicado exigindo também nenhuma divergência: confirmar esse caso.
-- E-mail do Setor: compras@institutosaovicente.com.br (confirmar se alguém lê a caixa, que também é a de envio).
+- Contatos no manual (01/12, áudio dela): nome, e-mail e telefone de cada assistente, no lugar do e-mail único do Setor. Confirmar os e-mails de duas pessoas da lista (um veio com espaço, outro é Gmail e precisaria de convite para entrar no sistema).
 - **Timbrado novo** (recebido em 01/12, `docs/manuais/fonte/timbrado.png`): aplicado no manual do fornecedor; usar também nos manuais v3.2. O rodapé dele traz o e-mail institutosaovicente@gmail.com, diferente do compras@ citado no texto.
 
 ### Pendente
 - Manuais do Assistente e do Solicitante **v3.2** (os v3.1 em `docs/manuais/` descrevem o claude.ai: conta Claude, arrastar cartão, "Atualizar situação", "Buscar dados", anexar planilha no envio, "Ler com o Claude", "marcar Comprada" à mão).
-- Manual do Fornecedor 1.2 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html`; gerar o PDF com `python docs/manuais/fonte/gerar.py` (aplica o timbrado e usa o Chrome headless).
+- Manual do Fornecedor 1.2 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html`; gerar o PDF com `python docs/manuais/fonte/gerar.py` (aplica o timbrado e usa o Chrome headless). **O PDF sai em `dados/manuais/` e os contatos dos assistentes vêm de `dados/contatos-assistentes.csv`: dados pessoais, não versionar** (o PDF saiu do repositório em 01/12).
 - Retirar o texto "leia o orçamento dele com o Claude" do mapa.
 - Não testado em produção: envio real de e-mail/WhatsApp, login de solicitante e assistente comuns, teto de saldo, anexos grandes, aparência dos PDFs.
 - Apagar o convite antigo `gerente.compras@` da tabela `convites`, se ainda constar.
