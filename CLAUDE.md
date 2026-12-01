@@ -44,7 +44,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 ├── docs/
 │   ├── documentacao-tecnica.md
 │   ├── LEIA-ME-pacote.md   ← leia-me original do pacote de entrega
-│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.1 (pdf + fonte/)
+│   ├── manuais/            ← Solicitante e Assistente v3.1 (docx/pdf, desatualizados); Fornecedor 1.2 (pdf + fonte/)
 │   ├── exemplos/           ← cotação, mapa (xlsx) e pedido de compra (pdf)
 │   └── referencias/        ← telas, esboço do Kanban, versão retirada (link do fornecedor)
 ├── libs/                   ← supabase.min.js (usada) + demais bibliotecas do pacote (a página ainda usa CDN para elas)
@@ -54,9 +54,9 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ---
 
-## Retomar daqui (sessão encerrada em 2026-11-30)
+## Retomar daqui (atualizado em 2026-12-01)
 
-**Em produção: versão 0.6.3** (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 0.6.4** (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Revisão técnica de 30/11 (os 🟡 seguem abertos)
 - ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -65,12 +65,12 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 - 🟡 Link é criado/recriado a cada redesenho (inclusive pedido devolvido, comprado ou homologado, e após expirar/encerrar): criar só na troca do select.
 - 🟡 Prazo do link conta da seleção; "Copiar mensagem" não renova; nunca encurtar prazo já dado.
 - 🟡 Empate: o frete CIF é avaliado entre todos, não só entre os de menor prazo (código antigo, afeta quem ganha).
-- 🟡 Manual do fornecedor afirma justificativa obrigatória acima do menor preço e mínimo de 3 fornecedores; o sistema não trava nenhum dos dois. Confirmar com a gestora (se mudar o texto, regerar o PDF).
+- 🟡 Manual do fornecedor cita mínimo de 3 fornecedores e o sistema não trava (a gestora não respondeu sobre este ponto). Acima do menor preço: decidido não travar, o motivo é opcional (manual 1.2 ajustado).
 - 💡 Comparar `obs` dos itens (JS e SQL); "Responder até" da planilha usar a validade do link; especificação na planilha da página do fornecedor; desempate pela data da 1ª resposta e aviso de fornecedor duplicado no mapa.
 
 ### Fornecedor confiável (0.6.0, 30/11)
 Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as 5 precisam estar lançadas). Quem libera: assistente ou gestão; motivo obrigatório; vale até o fim do mês corrente. Gravado em `fornecedor.liberacao` (histórico em `liberacoesAnteriores`); o envio do pedido de compra guarda a exceção usada. Donas têm o botão que suspende todas (`config/excecoes`). Nunca libera: CNPJ diferente, fornecedor impedido, certidão positiva ou não anexada. Gestora confirmou por áudio (30/11) que a regra de emissão no mês continua.
-- **Aberto:** ela disse que aceitaria, conforme o fornecedor, quem tem a de novembro ainda válida e não consegue emitir a de dezembro. Hoje isso funciona só se a de novembro continuar lançada; anexar a positiva por cima bloqueia. Confirmar.
+- **Confirmado (01/12):** quem tem a de novembro válida e em dezembro só consegue com débito pode ser liberado, como exceção. Funciona mantendo a de novembro lançada; anexar a positiva por cima bloqueia.
 - **Decidido (30/11):** certidões são conferidas **somente na compra** (fluxo do setor; a conferência do pagamento é de fora). Não criar aviso ao receber a nota fiscal.
 - A trava de certidões (e a liberação) vale no navegador, não no banco, como antes.
 
@@ -81,14 +81,15 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 - 🟡 O mapa aberto não se redesenha quando outro usuário muda o fornecedor; `libUI.retirar` não zera ao sair da tela; `redesenharLiberacao` com o pedido aberto pode apagar texto em digitação.
 - 💡 "Conferir" em resposta antiga sem lista de itens apaga todos os preços, mas o aviso diz que manteve os iguais.
 
-Outras para confirmar com a gestora:
-- Link emergencial vale **1 dia útil** (manual dela, aplicado na 0.5.3); antes ela havia dito 3.
-- **Concluir** fica disponível já em "Comprada", antes da entrega: está certo?
-- Contato do Setor no manual do fornecedor veio do texto dela, não verificado.
+Respostas da gestora (01/12, aplicadas na 0.6.4):
+- Link de cotação vale **3 dias úteis** em todo pedido, inclusive emergencial. O quadro de prazos do pedido segue com 2 dias úteis para o emergencial (1 cotação + 1 entrega): confirmar se muda.
+- **Concluir** só com a entrega conferida pela unidade. Aplicado exigindo também nenhuma divergência: confirmar esse caso.
+- E-mail do Setor: compras@institutosaovicente.com.br (confirmar se alguém lê a caixa, que também é a de envio).
+- **Timbrado atualizado nos manuais:** falta receber o arquivo.
 
 ### Pendente
 - Manuais do Assistente e do Solicitante **v3.2** (os v3.1 em `docs/manuais/` descrevem o claude.ai: conta Claude, arrastar cartão, "Atualizar situação", "Buscar dados", anexar planilha no envio, "Ler com o Claude", "marcar Comprada" à mão).
-- Manual do Fornecedor 1.1 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html` (`{{LOGO}}` = `LOGO_ISV_B64` do index.html; PDF gerado com Chrome headless `--print-to-pdf`).
+- Manual do Fornecedor 1.2 pronto: fonte `docs/manuais/fonte/manual-fornecedor.html` (`{{LOGO}}` = `LOGO_ISV_B64` do index.html; PDF gerado com Chrome headless `--print-to-pdf`).
 - Retirar o texto "leia o orçamento dele com o Claude" do mapa.
 - Não testado em produção: envio real de e-mail/WhatsApp, login de solicitante e assistente comuns, teto de saldo, anexos grandes, aparência dos PDFs.
 - Apagar o convite antigo `gerente.compras@` da tabela `convites`, se ainda constar.
@@ -128,7 +129,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.3 em 2026-11-30).
+- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.4 em 2026-12-01).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 

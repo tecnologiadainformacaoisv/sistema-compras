@@ -405,7 +405,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.3</b> · atualizada em 30/11/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras ISV · versão <b>0.6.4</b> · atualizada em 01/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -940,16 +940,22 @@ function renderDrawer(){
   if(canAdmin){ const bc=$("#concluirCompra"); if(bc) bc.onclick=()=>concluirCompra(p); const dp=$("#dProcesso"); if(dp) dp.onclick=()=>baixarProcesso(p); ligarEnvio(p); ligarVigentes(p); const am=$("#abrirMapa"); if(am) am.onclick=()=>abrirMapa(p, !cot.todas.length); }
 }
 // etapas do processo da compra (só leitura, calculadas do andamento) + botão Concluir
+// só conclui com a entrega feita e conferida por quem recebeu, sem divergência
+function bloqueioConcluir(p){
+  if(!["comprada","pendencia","entregue"].includes(statusOf(p))) return "Disponível depois de marcada como comprada";
+  const r=resumoConf(p); if(!r || !r.completo) return "Disponível depois que a unidade conferir a entrega";
+  return r.div ? "A conferência tem item com divergência" : ""; }
 function etapasProcesso(p, a, s){
   const H=homolog[p.id], rc=resumoConf(p), temNF=s==="entregue";
   const idx=TRILHA.indexOf(s);
   const E=[["Solicitação recebida",true],["Em análise / aprovada",idx>=2||s==="comprada"],["Cotação e mapa",idx>=3||(cot&&cot.respostas&&cot.respostas.length>0&&idx>=0&&s!=="recebida"&&s!=="analise")],["Mapa homologado",!!(H&&H.status==="homologado"&&!homologDeOutrosItens(H,p))],["Comprada",["comprada","pendencia","entregue"].includes(s)],["Recebimento conferido",!!(rc&&rc.completo)],["Prestação de contas OK (nota fiscal)",temNF]];
-  const conc=a.concluidoEm;
+  const conc=a.concluidoEm, trava=bloqueioConcluir(p);
   return `<ul class="timeline">${E.map(([t,ok])=>`<li><div>${ok?"✅":"⬜"} ${esc(t)}</div></li>`).join("")}</ul>
-    <div class="row">${conc?`<span class="pill s-entregue">Compra concluída em ${fmtData(conc)}${a.concluidoPorNome?" por "+esc(a.concluidoPorNome):""}</span>`:`<span class="hint">Concluir indica que a compra foi feita e entregue tudo certo, conforme solicitado.</span><span class="spacer"></span><button type="button" class="btn navy" id="concluirCompra"${["comprada","pendencia","entregue"].includes(s)?"":" disabled title=\"Disponível depois de marcada como comprada\""}>Concluir</button>`}</div>`;
+    <div class="row">${conc?`<span class="pill s-entregue">Compra concluída em ${fmtData(conc)}${a.concluidoPorNome?" por "+esc(a.concluidoPorNome):""}</span>`:`<span class="hint">Concluir indica que a compra foi feita e entregue tudo certo, conforme solicitado.${trava?` <b>${esc(trava)}.</b>`:""}</span><span class="spacer"></span><button type="button" class="btn navy" id="concluirCompra"${trava?" disabled":""}>Concluir</button>`}</div>`;
 }
 async function concluirCompra(p){
   const a=andamento[p.id]||{}, now=new Date().toISOString(); if(a.concluidoEm) return;
+  if(bloqueioConcluir(p)){ toast(bloqueioConcluir(p)); return; }
   if(!confirm("Concluir esta compra? Isso indica que foi comprada e entregue conforme solicitado.")) return;
   let porNome=a.responsavel||meuNome||"";
   const historico=[...(a.historico||[]), {status:statusOf(p), nota:"Compra concluída: comprada e entregue conforme solicitado.", em:now, por:myId||null, porNome}].slice(-60);
@@ -1037,12 +1043,12 @@ function fornOrdenados(p){
   const c=catAtual(catBase(p.categoria)), tem=f=>(f.categorias||[]).map(catAtual).includes(c);
   return fornecedores.slice().sort((a,b)=>tem(b)-tem(a) || a.nome.localeCompare(b.nome,"pt-BR"));
 }
-function prazoCotacao(p){ return addDiasUteis(new Date().toISOString(), p.tipo==="Emergencial"?1:3); }
+function prazoCotacao(){ return addDiasUteis(new Date().toISOString(), 3); } // 3 dias úteis para todo pedido, inclusive emergencial
 // ---------- link de cotação do fornecedor (sem login): data/suprimentos/links/<código> ----------
 const LINK_COTACAO="https://compras.institutosaovicente.com.br/cotacao.html#";
 let links={};
 const linkFalhou=new Set(); // pedido|fornecedor cuja gravação falhou (evita tentar em laço a cada redesenho)
-function prazoLink(p){ const d=new Date(prazoCotacao(p)); /* 1 dia útil no emergencial, 3 nos demais */ d.setHours(23,59,59,0); return d.toISOString(); }
+function prazoLink(p){ const d=new Date(prazoCotacao(p)); d.setHours(23,59,59,0); return d.toISOString(); }
 const linkAtivo = l => l.status!=="encerrado" && Date.parse(l.expiraEm)>Date.now();
 const linksDoPedido = pid => Object.values(links).filter(l=>l.pid===pid).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
 const linkDe = (pid,fid) => linksDoPedido(pid).find(l=>l.fid===fid && linkAtivo(l)) || null;
