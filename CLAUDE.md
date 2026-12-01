@@ -1,4 +1,4 @@
-# Compras ISV — ISV
+# Compras - ISV
 
 > Arquivo de contexto para Claude Code. Leia este arquivo inteiro antes de qualquer tarefa.
 
@@ -56,7 +56,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ## Retomar daqui (atualizado em 2026-12-01)
 
-**Em produção: versão 0.6.6** (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 1.0.0** (liberada para testes da gestora em 01/12) (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Revisão técnica de 30/11 (os 🟡 seguem abertos)
 - ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -81,7 +81,7 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 - 🟡 O mapa aberto não se redesenha quando outro usuário muda o fornecedor; `libUI.retirar` não zera ao sair da tela; `redesenharLiberacao` com o pedido aberto pode apagar texto em digitação.
 - 💡 "Conferir" em resposta antiga sem lista de itens apaga todos os preços, mas o aviso diz que manteve os iguais.
 
-**Teste de ponta a ponta em produção (01/12, pelo Chrome, dados marcados TESTE): passou** do pedido ao Concluir, incluindo link do fornecedor, resposta no mapa, bloqueio por certidão, fornecedor confiável e PDF do pedido de compra. Não testados: login de assistente/solicitante, envio real de WhatsApp/e-mail, pedido com divergência. O título e o topo da página ainda dizem "Compras Késsia" (a página era uma por assistente): perguntar se muda.
+**Teste de ponta a ponta em produção (01/12, pelo Chrome, dados marcados TESTE): passou** do pedido ao Concluir, incluindo link do fornecedor, resposta no mapa, bloqueio por certidão, fornecedor confiável e PDF do pedido de compra. Não testados: login de assistente/solicitante, envio real de WhatsApp/e-mail, pedido com divergência. Dados de teste apagados em seguida. Nome do sistema: **Compras - ISV** (a pedido; o antigo "Compras Késsia" saiu).
 
 Revisão de 01/12 antes do teste com fornecedor (sem bloqueio no código):
 - 🟡 "Lançar à mão" nas 5 certidões sem PDF libera o pedido de compra (o PDF só é exigido para fornecedor confiável). Confirmar a regra com a gestora.
@@ -134,7 +134,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; `MAJOR` = 0 em pré-produção. A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (0.6.6 em 2026-12-01).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.0.0 em 2026-12-01).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
