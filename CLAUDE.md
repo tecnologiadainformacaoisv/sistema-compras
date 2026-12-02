@@ -97,13 +97,14 @@ Respostas da gestora (01/12, aplicadas na 0.6.4):
 
 ### Pendente
 - Manuais do Assistente e do Solicitante **4.0** feitos em 01/12 (sistema 1.0.0), fontes em `docs/manuais/fonte/`. Os .docx antigos saíram do repositório. Atualizar os manuais quando o fluxo mudar. O manual não cita exigência de e-mail institucional (pedido do usuário), mas o sistema ainda só deixa entrar domínio institucional ou convite: **nem todo solicitante tem e-mail institucional; faltam os e-mails deles para liberar**.
-- Manuais: `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). Contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): **o PDF do fornecedor fica em `docs/manuais/`, no `.gitignore`, nunca versionar.**
+- Manuais: `python docs/manuais/fonte/gerar_docx.py` gera também os três em Word (.docx, editáveis; precisa `pip install python-docx`; o do fornecedor é gitignored como o PDF). Gerado a partir dos mesmos HTML: se a equipe editar o Word, o HTML fica defasado. `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). Contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): **o PDF do fornecedor fica em `docs/manuais/`, no `.gitignore`, nunca versionar.**
 - Não testado em produção: envio real de e-mail/WhatsApp, login de solicitante e assistente comuns, teto de saldo, anexos grandes, aparência dos PDFs.
 - Apagar o convite antigo `gerente.compras@` da tabela `convites`, se ainda constar.
 
 ### Alertas operacionais
 - A partir de 01/12, CNDs emitidas em novembro viram "Atualizar" e **bloqueiam o pedido de compra**.
 - Supabase gratuito: sem backup diário e pausa após 7 dias parado. Limite de e-mails de login: 100/h (ajustado 30/11); verificações de link: 30 a cada 5 min por rede.
+- **Tráfego de saída (5 GB/mês no gratuito), a medir (02/12):** anexos ficam em `partes/N` e só são baixados ao abrir; mas cada aba de assistente/dona refaz a consulta de ~10 coleções inteiras (preços, fornecedores, pedidos...) a cada 20 s (`pollMs` em `js/supabase-adapter.js`), mesmo com o tempo real ativo. Decidido: esperar 2 a 3 dias de uso real e olhar Settings > Usage. Se passar de ~1 GB/dia ou o banco de ~150 MB, subir a consulta para 2 a 3 min com o canal conectado (volta a 20 s se cair) e planejar Storage/plano Pro. Banco gratuito: 500 MB; anexos em base64 no banco (1 a 3 MB por pedido, estimado).
 - Conector Supabase do claude.ai às vezes volta para a conta pessoal (só aparece "LLMSync"): usar apenas `cmvhbcmolvolxoperdin` (Compras); nunca o `fgsxqiywncarflpbxxgm`.
 - Banco foi limpo em 30/11: restou o cadastro de um fornecedor real e 1 arquivo de certidão dele.
 - Donos: gestora, superintendente (e-mail trocado em 30/11), TI e a conta institucional. E-mails na memória local, nunca no repositório.
