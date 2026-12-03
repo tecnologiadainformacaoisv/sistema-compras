@@ -56,7 +56,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ## Retomar daqui (atualizado em 2026-12-01)
 
-**Em produção: versão 1.0.0** (liberada para testes da gestora em 01/12) (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Em produção: versão 1.0.1** (ícone da aba com a logo do ISV; antes 1.0.0) (liberada para testes da gestora em 01/12) (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Revisão técnica de 30/11 (os 🟡 seguem abertos)
 - ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -137,7 +137,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.0.0 em 2026-12-01).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.0.1 em 2026-12-03).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
