@@ -62,57 +62,52 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ---
 
-## Retomar daqui (atualizado em 2026-12-01)
+## Retomar daqui (atualizado em 2026-12-03)
 
-**Em produção: versão 1.0.1** (ícone da aba com a logo do ISV; antes 1.0.0) (liberada para testes da gestora em 01/12) (migrations 006 e 007 aplicadas). Implantação para uso real: **2026-12-01**, com testes práticos com fornecedores reais. Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-### Revisão técnica de 30/11 (os 🟡 seguem abertos)
-- ✅ **Preço antigo em item novo** (corrigido na 0.5.4, migration 006): respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
+**Produção: 1.0.1.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+
+### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
 - 🟡 `gravarLink` com falha apaga o link da tela, mas ele continua ativo no banco: restaurar o anterior.
 - 🟡 Link é criado/recriado a cada redesenho (inclusive pedido devolvido, comprado ou homologado, e após expirar/encerrar): criar só na troca do select.
 - 🟡 Prazo do link conta da seleção; "Copiar mensagem" não renova; nunca encurtar prazo já dado.
 - 🟡 Empate: o frete CIF é avaliado entre todos, não só entre os de menor prazo (código antigo, afeta quem ganha).
-- 🟡 Manual do fornecedor cita mínimo de 3 fornecedores e o sistema não trava (a gestora não respondeu sobre este ponto). Acima do menor preço: decidido não travar, o motivo é opcional (manual 1.2 ajustado).
+- 🟡 `gravarForn` regrava o documento inteiro com a cópia da tela: liberar/retirar com tela desatualizada pode apagar certidão ou impedimento gravado por outra pessoa. Reler antes de gravar.
+- 🟡 Itens corrigidos depois de pedido de compra, exceção de teto ou lista de recebimento: esses registros antigos continuam valendo.
+- 🟡 O mapa aberto não se redesenha quando outro usuário muda o fornecedor; `libUI.retirar` não zera ao sair da tela; `redesenharLiberacao` com o pedido aberto pode apagar texto em digitação.
+- 🟡 "Lançar à mão" nas 5 certidões sem PDF libera o pedido de compra (o PDF só é exigido para fornecedor confiável).
 - 💡 Comparar `obs` dos itens (JS e SQL); "Responder até" da planilha usar a validade do link; especificação na planilha da página do fornecedor; desempate pela data da 1ª resposta e aviso de fornecedor duplicado no mapa.
+- 💡 "Conferir" em resposta antiga sem lista de itens apaga todos os preços, mas o aviso diz que manteve os iguais.
+- 💡 Tempo real filtra por coluna gerada (`parent`): se o evento não chegar, a resposta aparece pela consulta de 20 s.
+- Já resolvido (0.5.4, migration 006): preço antigo em item novo. Respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
 
 ### Fornecedor confiável (0.6.0, 30/11)
 Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as 5 precisam estar lançadas). Quem libera: assistente ou gestão; motivo obrigatório; vale até o fim do mês corrente. Gravado em `fornecedor.liberacao` (histórico em `liberacoesAnteriores`); o envio do pedido de compra guarda a exceção usada. Donas têm o botão que suspende todas (`config/excecoes`). Nunca libera: CNPJ diferente, fornecedor impedido, certidão positiva ou não anexada. Gestora confirmou por áudio (30/11) que a regra de emissão no mês continua.
 - **Confirmado (01/12):** quem tem a de novembro válida e em dezembro só consegue com débito pode ser liberado, como exceção. Funciona mantendo a de novembro lançada; anexar a positiva por cima bloqueia.
+- ⚠️ **Virada do mês:** certidão de mês anterior não entra mais no cadastro. Fornecedor sem as 5 certidões com PDF lançadas até 30/11 não pode ser liberado como confiável em dezembro. Confirmar com a gestora.
 - **Decidido (30/11):** certidões são conferidas **somente na compra** (fluxo do setor; a conferência do pagamento é de fora). Não criar aviso ao receber a nota fiscal.
 - A trava de certidões (e a liberação) vale no navegador, não no banco, como antes.
+- A partir de 01/12, CNDs emitidas em novembro viram "Atualizar" e **bloqueiam o pedido de compra**.
 
-### Revisão de 30/11 à noite (corrigidos na 0.6.2 os achados graves)
-- ⚠️ **Virada do mês:** certidão de mês anterior não entra mais no cadastro. Fornecedor sem as 5 certidões com PDF lançadas até 30/11 não pode ser liberado como confiável em dezembro. Confirmar com a gestora.
-- 🟡 `gravarForn` regrava o documento inteiro com a cópia da tela: liberar/retirar com tela desatualizada pode apagar certidão ou impedimento gravado por outra pessoa. Reler antes de gravar.
-- 🟡 Itens corrigidos depois de pedido de compra, exceção de teto ou lista de recebimento: esses registros antigos continuam valendo.
-- 🟡 O mapa aberto não se redesenha quando outro usuário muda o fornecedor; `libUI.retirar` não zera ao sair da tela; `redesenharLiberacao` com o pedido aberto pode apagar texto em digitação.
-- 💡 "Conferir" em resposta antiga sem lista de itens apaga todos os preços, mas o aviso diz que manteve os iguais.
-
-**Teste de ponta a ponta em produção (01/12, pelo Chrome, dados marcados TESTE): passou** do pedido ao Concluir, incluindo link do fornecedor, resposta no mapa, bloqueio por certidão, fornecedor confiável e PDF do pedido de compra. Não testados: login de assistente/solicitante, envio real de WhatsApp/e-mail, pedido com divergência. Dados de teste apagados em seguida. Nome do sistema: **Compras - ISV** (a pedido; o antigo "Compras Késsia" saiu).
-
-Revisão de 01/12 antes do teste com fornecedor (sem bloqueio no código):
-- 🟡 "Lançar à mão" nas 5 certidões sem PDF libera o pedido de compra (o PDF só é exigido para fornecedor confiável). Confirmar a regra com a gestora.
-- 💡 Tempo real filtra por coluna gerada (`parent`): se o evento não chegar, a resposta aparece pela consulta de 20 s. Observar no teste.
-
-- "Em análise" e "Aprovada": hoje nenhuma ação coloca pedido nessas situações (colunas vazias no quadro). Perguntar se somem ou se voltam a ser marcadas.
-
-Respostas da gestora (01/12, aplicadas na 0.6.4):
+### Decisões da gestora (aplicadas na 0.6.4, 01/12)
 - Link de cotação vale **3 dias úteis** em todo pedido, inclusive emergencial. O quadro de prazos do pedido segue com 2 dias úteis para o emergencial (1 cotação + 1 entrega): confirmar se muda.
 - **Concluir** só com a entrega conferida pela unidade. Aplicado exigindo também nenhuma divergência: confirmar esse caso.
-- Contatos no manual (01/12, áudio dela): nome, e-mail e telefone de cada assistente, no lugar do e-mail único do Setor. Confirmado (01/12): e-mail geral do instituto é o do rodapé do timbrado, cada assistente usa o seu e o Setor de Compras é compras@; o manual traz os três. Lista de assistentes conferida (todos institucionais).
-- **Timbrado novo** (recebido em 01/12, `docs/manuais/fonte/timbrado.png`): aplicado no manual do fornecedor; usar também nos manuais v3.2. O rodapé dele traz o e-mail institutosaovicente@gmail.com, diferente do compras@ citado no texto.
+- Acima do menor preço: não travar, o motivo é opcional. Mínimo de 3 fornecedores: o manual cita e o sistema não trava (sem resposta dela).
+- Colunas "Em análise" e "Aprovada": nenhuma ação coloca pedido nelas (vazias no quadro). Perguntar se somem ou voltam a ser marcadas.
+- Contatos no manual: nome, e-mail e telefone de cada assistente; o e-mail geral do instituto é o do rodapé do timbrado e o Setor de Compras é compras@. O manual traz os três.
+- Timbrado novo: `docs/manuais/fonte/timbrado.png`. O rodapé dele traz o e-mail geral do instituto, diferente do compras@ citado no texto.
+- Nome do sistema: **Compras - ISV** (a pedido; o antigo saiu).
 
-### Pendente
-- Manuais do Assistente e do Solicitante **4.0** feitos em 01/12 (sistema 1.0.0), fontes em `docs/manuais/fonte/`. Os .docx antigos saíram do repositório. Atualizar os manuais quando o fluxo mudar. O manual não cita exigência de e-mail institucional (pedido do usuário), mas o sistema ainda só deixa entrar domínio institucional ou convite: **nem todo solicitante tem e-mail institucional; faltam os e-mails deles para liberar**.
-- Manuais: `python docs/manuais/fonte/gerar_docx.py` gera também os três em Word (.docx, editáveis; precisa `pip install python-docx`; o do fornecedor é gitignored como o PDF). Gerado a partir dos mesmos HTML: se a equipe editar o Word, o HTML fica defasado. `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). Contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): **o PDF do fornecedor fica em `docs/manuais/`, no `.gitignore`, nunca versionar.**
-- Não testado em produção: envio real de e-mail/WhatsApp, login de solicitante e assistente comuns, teto de saldo, anexos grandes, aparência dos PDFs.
-- Apagar o convite antigo `gerente.compras@` da tabela `convites`, se ainda constar.
+### Manuais
+- Fontes HTML em `docs/manuais/fonte/`. `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). `python docs/manuais/fonte/gerar_docx.py` gera os três em Word (precisa `pip install python-docx`) e **sobrescreve edições feitas à mão no Word**.
+- Contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): **o PDF e o Word do fornecedor ficam em `docs/manuais/`, no `.gitignore`, nunca versionar.**
+- Atualizar os manuais quando o fluxo mudar. Eles não citam exigência de e-mail institucional (pedido do usuário), mas o sistema ainda só deixa entrar domínio institucional ou convite.
 
 ### Alertas operacionais
-- A partir de 01/12, CNDs emitidas em novembro viram "Atualizar" e **bloqueiam o pedido de compra**.
-- Supabase gratuito: sem backup diário e pausa após 7 dias parado. Limite de e-mails de login: 100/h (ajustado 30/11); verificações de link: 30 a cada 5 min por rede.
-- **Tráfego de saída (5 GB/mês no gratuito), a medir (02/12):** anexos ficam em `partes/N` e só são baixados ao abrir; mas cada aba de assistente/dona refaz a consulta de ~10 coleções inteiras (preços, fornecedores, pedidos...) a cada 20 s (`pollMs` em `js/supabase-adapter.js`), mesmo com o tempo real ativo. Decidido: esperar 2 a 3 dias de uso real e olhar Settings > Usage. Se passar de ~1 GB/dia ou o banco de ~150 MB, subir a consulta para 2 a 3 min com o canal conectado (volta a 20 s se cair) e planejar Storage/plano Pro. Banco gratuito: 500 MB; anexos em base64 no banco (1 a 3 MB por pedido, estimado).
+- Supabase gratuito: sem backup diário e pausa após 7 dias parado. Limite de e-mails de login: 100/h; verificações de link: 30 a cada 5 min por rede. Banco gratuito: 500 MB; anexos em base64 no banco (1 a 3 MB por pedido, estimado).
+- Tráfego de saída (5 GB/mês): cada aba de assistente/dona refaz a consulta de ~10 coleções a cada 20 s (`pollMs` em `js/supabase-adapter.js`). Critério de decisão em `docs/sessao.md`.
 - Conector Supabase do claude.ai às vezes volta para a conta pessoal (só aparece "LLMSync"): usar apenas `cmvhbcmolvolxoperdin` (Compras); nunca o `fgsxqiywncarflpbxxgm`.
 - Banco foi limpo em 30/11: restou o cadastro de um fornecedor real e 1 arquivo de certidão dele.
 - Donos: gestora, superintendente (e-mail trocado em 30/11), TI e a conta institucional. E-mails na memória local, nunca no repositório.
