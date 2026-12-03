@@ -4,6 +4,14 @@
 
 ---
 
+## Última sessão (lida automaticamente)
+
+> Atualizada pelo comando `/registre` (em `~/.claude/commands/`). Leia antes de qualquer tarefa.
+
+@docs/sessao.md
+
+---
+
 ## Visão geral do projeto
 
 Sistema de solicitações de compras do Instituto São Vicente: do pedido da unidade até a prestação de contas da nota fiscal (cotação, mapa, homologação, pedido de compra, recebimento, relatório para a Controladoria).
