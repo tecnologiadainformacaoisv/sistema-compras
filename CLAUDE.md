@@ -66,7 +66,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.0.1.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.0.2.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
@@ -103,7 +103,7 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 ### Manuais
 - Fontes HTML em `docs/manuais/fonte/`. `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). `python docs/manuais/fonte/gerar_docx.py` gera os três em Word (precisa `pip install python-docx`) e **sobrescreve edições feitas à mão no Word**.
 - Contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): **o PDF e o Word do fornecedor ficam em `docs/manuais/`, no `.gitignore`, nunca versionar.**
-- Atualizar os manuais quando o fluxo mudar. Eles não citam exigência de e-mail institucional (pedido do usuário), mas o sistema ainda só deixa entrar domínio institucional ou convite.
+- Atualizar os manuais quando o fluxo mudar. Eles não citam exigência de e-mail institucional (pedido do usuário).
 
 ### Alertas operacionais
 - Supabase gratuito: sem backup diário e pausa após 7 dias parado. Limite de e-mails de login: 100/h; verificações de link: 30 a cada 5 min por rede. Banco gratuito: 500 MB; anexos em base64 no banco (1 a 3 MB por pedido, estimado).
@@ -126,7 +126,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
   - `downloads` → download comum · `sample` e `assets` → `null` (leitura com IA desligada; o fluxo segue por planilha e digitação)
   - `index.html` só ganhou 2 tags `<script>` e textos que citavam o claude.ai. O original está em `_entrega-original/`.
 - **Supabase:** projeto `cmvhbcmolvolxoperdin` (org ISV Summit, sa-east-1). Migrations versionadas em `supabase/migrations/`. **Nunca tocar** no projeto `fgsxqiywncarflpbxxgm` (pesquisa de satisfação dos tablets, em produção), que está na mesma organização.
-- **Acesso:** só e-mails `@institutosaovicente.com.br` ou listados em `public.convites`. Níveis: `interact` (solicitante, padrão), `admin` (assistente/gestão: a aba Equipe promove e rebaixa sozinha), `owner` (dona). Donas (`owner`) liberadas na tabela `public.convites`: o e-mail de uso da gestora (Gmail interno; não registrar aqui, o repositório é público) e `tecnologiadainformacao@` (acesso de desenvolvedor). `compras@institutosaovicente.com.br` (Admin ISV) também é `owner` desde 2026-11-23: conta principal de controle institucional e de envio do SMTP. O convite antigo `gerente.compras@` foi abandonado: remover da tabela se ainda constar.
+- **Acesso (desde 07/12/2026, migration 008):** entram `@institutosaovicente.com.br`, qualquer `@gmail.com` (decisão do Setor, para não depender de liberação) e os listados em `public.convites` (necessário para os demais domínios). `convites` é também a lista de pessoas previstas: a aba Equipe marca "Fora da lista" quem é de fora do instituto e não está nela (`perfis_fora_da_lista()`, só donas). Níveis: `interact` (solicitante, padrão), `admin` (assistente/gestão: a aba Equipe promove e rebaixa sozinha), `owner` (dona). Donas (`owner`) liberadas na tabela `public.convites`: o e-mail de uso da gestora (Gmail interno; não registrar aqui, o repositório é público) e `tecnologiadainformacao@` (acesso de desenvolvedor). `compras@institutosaovicente.com.br` (Admin ISV) também é `owner` desde 2026-11-23: conta principal de controle institucional e de envio do SMTP. O convite antigo `gerente.compras@` foi abandonado: remover da tabela se ainda constar.
 - **Ajustes de permissão em relação à documentação (seção 3.1):** o solicitante grava `status/{self}` e o `andamento` do próprio pedido (a conferência muda a situação pelo navegador dele); cada pessoa grava o próprio `pessoas/{self}`. Detalhes em `supabase/migrations/`.
 - **Configuração no painel do Supabase (não versionável):** Authentication > URL Configuration (Site URL e Redirect URL = `https://compras.institutosaovicente.com.br`) e Authentication > Emails > SMTP (e-mail de envio do Titan). Sem SMTP próprio, o Supabase só entrega e-mails para membros da organização e com limite baixo.
 - **Ajustes pedidos pela gestora (fase 3, 2026-11-23):**
@@ -140,7 +140,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.0.1 em 2026-12-03).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.0.2 em 2026-12-07).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 

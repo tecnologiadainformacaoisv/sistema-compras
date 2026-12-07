@@ -193,7 +193,8 @@
     isOwner: function () { return perfil.nivel === "owner"; },
     profiles: async function (ids) {
       var r = await sb.from("perfis").select("id,nome,email,nivel").in("id", ids), m = {};
-      (r.data || []).forEach(function (p) { m[p.id] = { name: p.nome, email: p.email, owner: p.nivel === "owner" }; });
+      var f = await sb.rpc("perfis_fora_da_lista"), fora = f.data || [];   // só responde para as donas
+      (r.data || []).forEach(function (p) { m[p.id] = { name: p.nome, email: p.email, owner: p.nivel === "owner", foraDaLista: fora.indexOf(p.id) >= 0 }; });
       return m;
     }
   };
@@ -231,7 +232,7 @@
 
   function telaEmail(aviso, emailInicial) {
     tela('<h2>Entrar no sistema de compras</h2>' +
-      '<p>Digite seu e-mail institucional. Enviaremos um link de acesso, sem senha.</p>' +
+      '<p>Digite seu e-mail institucional ou Gmail. Enviaremos um link de acesso, sem senha.</p>' +
       '<form id="isv-f"><label class="f">E-mail<input type="email" id="isv-email" required autocomplete="email" inputmode="email" placeholder="nome@institutosaovicente.com.br" value="' + esc(emailInicial || "") + '"></label>' +
       '<div class="erro" id="isv-erro" role="alert">' + esc(aviso || "") + '</div>' +
       '<button class="btn primary" id="isv-ok" type="submit">Enviar link de acesso</button></form>');
@@ -244,7 +245,7 @@
       var r = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: root.location.origin + root.location.pathname } });
       if (r.error) {
         var m = r.error.message || "";
-        er.textContent = /database error|sem acesso/i.test(m) ? "Este e-mail não tem acesso. Use seu e-mail @institutosaovicente.com.br ou peça a liberação ao setor de TI."
+        er.textContent = /database error|sem acesso/i.test(m) ? "Este e-mail não tem acesso. Use seu e-mail @institutosaovicente.com.br ou Gmail, ou peça a liberação ao setor de TI."
           : /rate limit|too many|seconds/i.test(m) ? "Muitos pedidos de link em pouco tempo. Aguarde alguns minutos e tente de novo."
           : "Não foi possível enviar o link. Confira o e-mail e tente de novo.";
         btn.disabled = false; btn.textContent = "Enviar link de acesso"; return;
