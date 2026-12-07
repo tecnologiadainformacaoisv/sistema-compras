@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Pedido de compra · Instituto São Vicente</title>
+<link rel="icon" type="image/png" href="logo-192.png">
+<style>
+body{margin:0;background:#F5F7FA;color:#16233A;font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+header{background:#1B3F73;color:#fff;padding:18px 16px;border-bottom:3px solid #3E9B4F}
+header div,main{max-width:640px;margin:0 auto}
+header h1{margin:0;font-size:20px}
+header span{opacity:.85;font-size:13px}
+main{padding:16px}
+.box{background:#fff;border:1px solid #DCE2EB;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.err{color:#B3261E}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:600;background:#1F5FBF;color:#fff;border-radius:8px;padding:12px 18px}
+</style>
+</head>
+<body>
+<header><div><h1>Instituto São Vicente</h1><span>Pedido de compra · Setor de Suprimentos</span></div></header>
+<main><div class="box" id="app">Carregando…</div></main>
+<script>
+(function(){
+  "use strict";
+  // Chave pública (anon): sozinha não lê nenhuma tabela; só permite chamar as funções dos links.
+  var KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtdmhiY21vbHZvbHhvcGVyZGluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NDQ1OTEsImV4cCI6MjExMDQyMDU5MX0.P8Vyrwl5odnMMR723X3vRn-gnzL4Lg9Lqs1Z3aElo8g";
+  var TOKEN=location.hash.slice(1).trim().toLowerCase(), app=document.getElementById("app");
+  function el(tag, texto, classe){ var e=document.createElement(tag); e.textContent=texto; if(classe) e.className=classe; return e; }
+  function falha(msg){ app.textContent=""; app.appendChild(el("div",msg,"err")); }
+  async function iniciar(){
+    if(!/^[a-f0-9]{32}$/.test(TOKEN)) return falha("Link inválido. Abra o endereço completo que você recebeu.");
+    var r, j=null;
+    try{ r=await fetch("https://cmvhbcmolvolxoperdin.supabase.co/rest/v1/rpc/pc_abrir",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:TOKEN})}); j=await r.json(); }
+    catch(e){ return falha("Sem conexão. Confira a internet e recarregue a página."); }
+    if(!r.ok) return falha(j&&j.code==="P0001"?j.message:"Não foi possível abrir. Tente de novo em instantes.");
+    var bin=atob(j.b64), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+    var a=el("a","Baixar pedido de compra (PDF)","btn"); a.href=URL.createObjectURL(new Blob([u],{type:"application/pdf"})); a.download=j.nome;
+    app.textContent=""; app.appendChild(el("b",j.fornecedor)); app.appendChild(el("div","Pedido de compra "+j.numero)); app.appendChild(a);
+    app.appendChild(el("div","Depois de baixar, confirme o recebimento e a data prevista de entrega a quem lhe enviou este link."));
+  }
+  window.addEventListener("hashchange",function(){ location.reload(); });
+  iniciar();
+})();
+</script>
+</body>
+</html>

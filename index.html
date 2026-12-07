@@ -407,7 +407,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.1.0</b> · atualizada em 07/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.2.0</b> · atualizada em 07/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1849,9 +1849,21 @@ function gruposVencedores(p, A){
   return [...g.values()].map((G,i)=>({...G, numero:`${p.protocolo}-PC${String(i+1).padStart(2,"0")}`, total:Math.round(G.total*100)/100}));
 }
 const localEntrega = p => { const u=p.unidade||"", m=p.municipio||""; return u + (m && !u.startsWith(m.split(" ")[0]) ? ` (${m})` : ""); };
+// ---------- link para o fornecedor baixar o pedido de compra: data/suprimentos/pclinks/<código> ----------
+const LINK_PEDIDO="https://compras.institutosaovicente.com.br/pedido.html#", PC_DIAS=90;
+const pcTok={};
+function pcToken(p,G){ const salvo=afDoc.pid===p.id && afDoc.data?.porRid?.[G.rid]?.link; if(salvo) return salvo;
+  const k=p.id+"|"+G.rid; return pcTok[k] || (pcTok[k]=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("")); }
+async function publicarPedido(p,G){
+  const J=await carregarJsPDF(), b64=montarAutorizacaoPdf(J,p,G).output("datauristring").split(",")[1];
+  const raiz="data/suprimentos/pclinks/"+pcToken(p,G), CH=180000, n=Math.ceil(b64.length/CH);
+  for(let i=0;i<n;i++) await db.doc(`${raiz}/partes/${i}`).set({b64:b64.slice(i*CH,(i+1)*CH)});
+  await db.doc(raiz).set({pid:p.id, rid:G.rid, numero:G.numero, fornecedor:G.r.fornecedor, nome:`Pedido de compra ${G.numero} - ${G.r.fornecedor}.pdf`, partes:n,
+    em:new Date().toISOString(), expiraEm:new Date(Date.now()+PC_DIAS*864e5).toISOString()});
+}
 function msgAutorizacao(p, G, f){
   const resp=(andamento[p.id]||{}).responsavel||meuNome||"", r=G.r;
-  return `Olá${f&&f.contato?", "+f.contato:""}! Tudo bem?\n\nO Instituto São Vicente (ISV) envia o PEDIDO DE COMPRA em anexo, autorizando o fornecimento dos itens conforme a sua proposta.\n\nPedido de compra: ${G.numero}\nPedido: ${p.protocolo}\nItens: ${G.itens.length}\nValor total: ${money(G.total)}\nLocal de entrega: ${localEntrega(p)}\nPrazo de entrega: ${r.prazoEntrega||"conforme proposta"}\nCondição de pagamento: ${r.pagamento||"conforme proposta"}\nFrete: ${r.frete||"conforme proposta"}\n\nPor favor, confirme o recebimento deste pedido de compra e a data prevista de entrega. Informe o número do pedido (${G.numero}) na nota fiscal.\n\nObrigado(a)!\n${resp?resp+" · ":""}Setor de Suprimentos · ISV`;
+  return `Olá${f&&f.contato?", "+f.contato:""}! Tudo bem?\n\nO Instituto São Vicente (ISV) envia o PEDIDO DE COMPRA, autorizando o fornecimento dos itens conforme a sua proposta.\n\nBaixe o pedido de compra em PDF: ${LINK_PEDIDO}${pcToken(p,G)}\n\nPedido de compra: ${G.numero}\nPedido: ${p.protocolo}\nItens: ${G.itens.length}\nValor total: ${money(G.total)}\nLocal de entrega: ${localEntrega(p)}\nPrazo de entrega: ${r.prazoEntrega||"conforme proposta"}\nCondição de pagamento: ${r.pagamento||"conforme proposta"}\nFrete: ${r.frete||"conforme proposta"}\n\nPor favor, confirme o recebimento deste pedido de compra e a data prevista de entrega. Informe o número do pedido (${G.numero}) na nota fiscal.\n\nObrigado(a)!\n${resp?resp+" · ":""}Setor de Suprimentos · ISV`;
 }
 function montarAutorizacaoXlsx(ExcelJS, p, G){
   const r=G.r, f=fornDaResposta(r);
@@ -1955,7 +1967,7 @@ function blocoAutorizacao(p, A){
   const D=(afDoc.pid===p.id && afDoc.data && afDoc.data.porRid)||{}, Gs=gruposVencedores(p,A);
   const enviados=Gs.filter(G=>(D[G.rid]?.envios||[]).length).length;
   return `<div class="panel" style="gap:12px" id="afBox"><div class="row"><h3>Pedido de compra</h3><span class="spacer"></span><span class="pill ${enviados===Gs.length?"s-entregue":enviados?"s-analise":"s-recebida"}">${enviados} de ${Gs.length} enviado(s)</span></div>
-    <span class="hint">Para cada fornecedor vencedor: 1) baixe o pedido de compra em PDF (padrão ISV, com itens, quantidades, valores, condições e a situação da homologação do mapa), 2) abra o WhatsApp ou o e-mail com a mensagem pronta e anexe o arquivo. O envio fica registrado; quando todos receberem, a solicitação passa para <b>Comprada</b>.</span>
+    <span class="hint">Para cada fornecedor vencedor: abra o WhatsApp ou o e-mail com a mensagem pronta. Ela já leva o link para o fornecedor baixar o pedido de compra em PDF (padrão ISV, com itens, valores, condições e a situação da homologação): <b>não precisa anexar nada</b>. O envio fica registrado; quando todos receberem, a solicitação passa para <b>Comprada</b>.</span>
     ${Gs.map(G=>{ const f=fornDaResposta(G.r), reg=D[G.rid]||{}, env=reg.envios||[], mudou=env.length && Math.abs((reg.total||0)-G.total)>0.009, c=f?certResumo(f):null;
       const msg=afMsg[G.rid] ?? msgAutorizacao(p,G,f), num=f?wppNum(f.whatsapp):"";
       const wpp=num?`https://wa.me/${num}?text=${encodeURIComponent(msg)}`:"", mail=f&&f.email?`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(f.email)}&su=${encodeURIComponent(`Pedido de compra ${G.numero} - Instituto São Vicente`)}&body=${encodeURIComponent(msg)}`:"";
@@ -1971,9 +1983,9 @@ function blocoAutorizacao(p, A){
         ${CB.liberacao?avisoLiberado(f,CB.liberacao):""}
         ${mudou?`<div class="notice err">A escolha mudou depois do envio (enviado: ${money(reg.total)}; agora: ${money(G.total)}). Envie o pedido de compra atualizado.</div>`:""}
         <div class="sendrow">
-          <button type="button" class="btn azul" data-afpdf="${esc(G.rid)}">1. Baixar pedido de compra (PDF)</button>
-          <a class="btn wpp" target="_blank" rel="noopener" href="${wpp||"#"}" aria-disabled="${!wpp}" data-afwpp="${esc(G.rid)}">2. Abrir WhatsApp</a>
-          <a class="btn mail" target="_blank" rel="noopener" href="${mail||"#"}" aria-disabled="${!mail}" data-afmail="${esc(G.rid)}">2. Abrir e-mail (Gmail)</a>
+          <button type="button" class="btn azul" data-afpdf="${esc(G.rid)}">Baixar pedido de compra (PDF)</button>
+          <a class="btn wpp" target="_blank" rel="noopener" href="${wpp||"#"}" aria-disabled="${!wpp}" data-afwpp="${esc(G.rid)}">Abrir WhatsApp</a>
+          <a class="btn mail" target="_blank" rel="noopener" href="${mail||"#"}" aria-disabled="${!mail}" data-afmail="${esc(G.rid)}">Abrir e-mail (Gmail)</a>
           <button type="button" class="btn ghost" data-afcopy="${esc(G.rid)}">Copiar mensagem</button>
           <button type="button" class="btn ghost" data-afreg="${esc(G.rid)}">Já enviei: registrar</button>
         </div>
@@ -1987,7 +1999,7 @@ async function registrarAutorizacao(p, G, canal){
   if(CB.bloq){ toast("Pedido de compra bloqueado para este fornecedor"); return; }
   const excecao=CB.liberacao?{motivo:CB.liberacao.motivo, porNome:CB.liberacao.porNome, em:CB.liberacao.em, ate:CB.liberacao.ate, pendencias:CB.liberacao.pendencias}:null;
   const D=(afDoc.data&&afDoc.data.porRid)||{}, ant=D[G.rid]||{}, now=new Date().toISOString();
-  const porRid={...D, [G.rid]:{numero:G.numero, fornecedor:G.r.fornecedor, total:G.total, itens:G.itens.length, envios:[...(ant.envios||[]), {canal, em:now, porNome:meuNome||"", ...(excecao?{excecao}:{})}].slice(-20)}};
+  const porRid={...D, [G.rid]:{link:pcToken(p,G), numero:G.numero, fornecedor:G.r.fornecedor, total:G.total, itens:G.itens.length, envios:[...(ant.envios||[]), {canal, em:now, porNome:meuNome||"", ...(excecao?{excecao}:{})}].slice(-20)}};
   try{
     await db.doc(`data/suprimentos/autorizacoes/${p.id}`).set({porRid, atualizadoEm:now});
     afDoc.data={porRid};
@@ -2023,12 +2035,21 @@ function ligarAutorizacao(p, A){
     if(motivo.length<10){ caixa.querySelector("[data-libmotivo]")?.classList.add("invalid"); toast("Escreva o motivo (pelo menos 10 caracteres)"); return; }
     b.disabled=true; try{ await liberarFornecedor(f, motivo); libUI.fid=null; toast(`${f.nome} liberado até ${isoBR(f.liberacao.ate)}`); redesenharLiberacao(); }catch(e){ b.disabled=false; toast("Não foi possível salvar a liberação"); } });
   document.querySelectorAll("[data-afpdf]").forEach(b=>b.onclick=async()=>{ const g=G(b.dataset.afpdf); if(certBloqueio(fornDaResposta(g.r)).bloq) return; if(!downloads){ toast("Download indisponível nesta visualização"); return; }
-    try{ const J=await carregarJsPDF(); const d=montarAutorizacaoPdf(J,p,g); await downloads.save({filename:`Pedido de compra ${g.numero} - ${g.r.fornecedor}.pdf`, data:new Uint8Array(d.output("arraybuffer"))}); toast("Pedido de compra em PDF baixado. Anexe na conversa com o fornecedor."); }
+    try{ const J=await carregarJsPDF(); const d=montarAutorizacaoPdf(J,p,g); await downloads.save({filename:`Pedido de compra ${g.numero} - ${g.r.fornecedor}.pdf`, data:new Uint8Array(d.output("arraybuffer"))}); toast("Pedido de compra em PDF baixado."); publicarPedido(p,g).catch(()=>{}); }
     catch(e){ if(e?.code!=="declined") toast("Não foi possível gerar o PDF. Tente o Excel."); } });
-  document.querySelectorAll("[data-afwpp]").forEach(a=>a.onclick=e=>{ if(certBloqueio(fornDaResposta(G(a.dataset.afwpp).r)).bloq){ e.preventDefault(); toast("Pedido de compra bloqueado para este fornecedor"); redesenharLiberacao(); return; } if(a.getAttribute("aria-disabled")==="true"){ e.preventDefault(); toast("Fornecedor sem WhatsApp cadastrado"); return; } registrarAutorizacao(p, G(a.dataset.afwpp), "WhatsApp"); });
-  document.querySelectorAll("[data-afmail]").forEach(a=>a.onclick=e=>{ if(certBloqueio(fornDaResposta(G(a.dataset.afmail).r)).bloq){ e.preventDefault(); toast("Pedido de compra bloqueado para este fornecedor"); redesenharLiberacao(); return; } if(a.getAttribute("aria-disabled")==="true"){ e.preventDefault(); toast("Fornecedor sem e-mail cadastrado"); return; } registrarAutorizacao(p, G(a.dataset.afmail), "E-mail"); });
-  document.querySelectorAll("[data-afcopy]").forEach(b=>b.onclick=async()=>{ const g=G(b.dataset.afcopy); const t=afMsg[g.rid] ?? msgAutorizacao(p,g,fornDaResposta(g.r)); try{ await navigator.clipboard.writeText(t); toast("Mensagem copiada"); }catch(e){ toast("Copie a mensagem pelo campo “Ver / editar mensagem”"); } });
-  document.querySelectorAll("[data-afreg]").forEach(b=>b.onclick=()=>registrarAutorizacao(p, G(b.dataset.afreg), "Outro meio"));
+  document.querySelectorAll("[data-afwpp]").forEach(a=>a.onclick=e=>{ if(certBloqueio(fornDaResposta(G(a.dataset.afwpp).r)).bloq){ e.preventDefault(); toast("Pedido de compra bloqueado para este fornecedor"); redesenharLiberacao(); return; } if(a.getAttribute("aria-disabled")==="true"){ e.preventDefault(); toast("Fornecedor sem WhatsApp cadastrado"); return; } abrirComPedido(e, a, G(a.dataset.afwpp), "WhatsApp"); });
+  document.querySelectorAll("[data-afmail]").forEach(a=>a.onclick=e=>{ if(certBloqueio(fornDaResposta(G(a.dataset.afmail).r)).bloq){ e.preventDefault(); toast("Pedido de compra bloqueado para este fornecedor"); redesenharLiberacao(); return; } if(a.getAttribute("aria-disabled")==="true"){ e.preventDefault(); toast("Fornecedor sem e-mail cadastrado"); return; } abrirComPedido(e, a, G(a.dataset.afmail), "E-mail"); });
+  document.querySelectorAll("[data-afcopy]").forEach(b=>b.onclick=async()=>{ const g=G(b.dataset.afcopy); const t=afMsg[g.rid] ?? msgAutorizacao(p,g,fornDaResposta(g.r)); if(certBloqueio(fornDaResposta(g.r)).bloq) return;
+    try{ await publicarPedido(p,g); }catch(e){ toast("Não foi possível gerar o link do pedido. Tente de novo."); return; }
+    try{ await navigator.clipboard.writeText(t); toast("Mensagem copiada"); }catch(e){ toast("Copie a mensagem pelo campo “Ver / editar mensagem”"); } });
+  document.querySelectorAll("[data-afreg]").forEach(b=>b.onclick=async()=>{ const g=G(b.dataset.afreg); if(!certBloqueio(fornDaResposta(g.r)).bloq) await publicarPedido(p,g).catch(()=>toast("O link do pedido não foi gerado. Envie o PDF baixado.")); registrarAutorizacao(p, g, "Outro meio"); });
+  // só abre a conversa depois que o PDF está gravado, para o link nunca chegar vazio
+  async function abrirComPedido(e, a, g, canal){
+    e.preventDefault(); const destino=a.href, w=window.open("about:blank","_blank"); if(w) w.opener=null;
+    try{ toast("Gerando o link do pedido…"); await publicarPedido(p,g); }catch(err){ w&&w.close(); toast("Não foi possível gerar o link do pedido. Tente de novo."); return; }
+    if(w) w.location.href=destino; else { toast("O navegador bloqueou a nova aba. Permita pop-ups e clique de novo."); return; }
+    registrarAutorizacao(p, g, canal);
+  }
 }
 
 // ---------- homologação do mapa pela gestão (Regulamento, Art. 8º, II e Art. 12, §1º) ----------
