@@ -66,7 +66,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.0.3.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.1.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
@@ -134,13 +134,15 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
   - Feito (0.4.0): "Atualizar situação" virou "Devolver ou cancelar"; etapas do processo com botão Concluir; PDF paisagem do mapa.
 - **Link de cotação do fornecedor (0.5.0, 2026-11-27):** `cotacao.html#<código>`, sem login, vale 3 dias úteis, permite reenvio, exige PDF timbrado; a resposta entra sozinha no mapa (`respostas/link-<fid>`). O visitante anônimo não lê tabelas: só chama `cot_abrir`, `cot_anexo` e `cot_enviar` (migration 004), que são públicas de propósito (aviso do linter é esperado). Links ficam em `data/suprimentos/links/<código>`.
 - Migration 005 (travas do link) aplicada em 30/11.
+- **Certidões pelo link (1.1.0, migration 009):** o fornecedor anexa as 5 CNDs (opcional, 5 MB cada); ficam em `data/suprimentos/certrecebidas/<fid>` e só entram no cadastro quando a equipe clica em Conferir e salva (`cot_certidao` é pública, como as demais `cot_*`).
+- **Prazo interno (1.1.0):** Mensal, Quinzenal e Semanal = 7 dias úteis (4 cotação + 3 entrega); pedidos antigos mantêm o prazo gravado. O link do fornecedor segue em 3 dias úteis. Manual do Solicitante: HTML atualizado, **Word/PDF ainda não**.
 - **Pendências:** nova exportação de dados no dia da virada (importar `banco-completo.json` exige mapear os ids antigos para os novos usuários); anexos continuam em base64 dentro do banco (migrar para Storage se o volume crescer); leitura com IA exigiria função no servidor + chave da API.
 
 ---
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.0.3 em 2026-12-07).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.1.0 em 2026-12-07).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 

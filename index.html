@@ -285,7 +285,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
     <div class="steps">
       <div><b>Quem pode solicitar</b>Diretores, coordenadores e supervisores das unidades geridas em contrato com o município. Medicamentos e MMH: só a coordenação farmacêutica.</div>
       <div><b>Planilha padrão obrigatória</b>Anexe a planilha preenchida. O sistema confere descrição, unidade e quantidade de cada linha antes do envio.</div>
-      <div><b>Mensal, quinzenal e semanal</b>5 dias úteis: até 3 para cotação, análise e fechamento, e até 2 para entrega.</div>
+      <div><b>Mensal, quinzenal e semanal</b>7 dias úteis: até 4 para cotação, análise e fechamento, e até 3 para entrega.</div>
       <div><b>Emergencial</b>2 dias úteis: 1 para cotação e fechamento e 1 para entrega, desde que haja justificativa plausível no ofício em PDF.</div>
     </div>
   </div>
@@ -407,7 +407,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.0.3</b> · atualizada em 07/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.1.0</b> · atualizada em 07/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -420,7 +420,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 <script>
 (() => {
 const TIPOS = ["Emergencial","Mensal","Quinzenal","Semanal","Cotação para compra futura"];
-const PRAZO_DU = {"Emergencial":2,"Mensal":5,"Quinzenal":5,"Semanal":5};
+const PRAZO_DU = {"Emergencial":2,"Mensal":7,"Quinzenal":7,"Semanal":7};
 const UNIDADES_ISV = [
   {u:"Lavras · Hospital",m:"Lavras da Mangabeira"},{u:"Lavras · NIA",m:"Lavras da Mangabeira"},{u:"Lavras · NAIA",m:"Lavras da Mangabeira"},{u:"Lavras · UBS",m:"Lavras da Mangabeira"},
   {u:"Orós · Hospital",m:"Orós"},{u:"Orós · UBS",m:"Orós"},{u:"Orós · CAPS",m:"Orós"},{u:"Orós · CEO",m:"Orós"},{u:"Orós · Epidemiologia",m:"Orós"},
@@ -901,7 +901,7 @@ function renderDrawer(){
         <dt>Setor</dt><dd>${esc(p.setor||"")}</dd>
         <dt>Tipo</dt><dd>${esc(p.tipo)}</dd>
         <dt>Enviada em</dt><dd>${fmtData(p.criadoEm)}</dd>
-        <dt>Prazo de retorno</dt><dd>${p.prazoEm?fmtDia(p.prazoEm)+` (${PRAZO_DU[p.tipo]} dias úteis)`:"Sem prioridade"}${atrasado(p)?' <span class="urg">Atrasado</span>':''}</dd>
+        <dt>Prazo de retorno</dt><dd>${p.prazoEm?fmtDia(p.prazoEm)+(fmtDia(prazoDe(p.tipo, p.reenviadoEm||p.criadoEm)||p.prazoEm)===fmtDia(p.prazoEm)?` (${PRAZO_DU[p.tipo]} dias úteis)`:""):"Sem prioridade"}${atrasado(p)?' <span class="urg">Atrasado</span>':''}</dd>
         ${p.reenviadoEm?`<dt>Corrigida em</dt><dd>${fmtData(p.reenviadoEm)}</dd>`:""}
       </dl>
     </div>
@@ -1422,7 +1422,8 @@ function certResumo(f){
   else { txt=(pior>=3?"CND irregular: ":"CND a atualizar: ")+probl.map(x=>x.t.curto).join(", "); cls=pior>=3?"c-bad":"c-warn"; }
   return {pior, txt, cls, lst, probl};
 }
-const certPill=f=>{ const r=certResumo(f); return `<span class="pill ${r.cls}" title="${esc(r.lst.map(x=>x.t.curto+": "+x.s.txt).join(" · "))}">${esc(r.txt)}</span>${r.pior>=2&&liberacaoAtiva(f)?` <span class="pill c-warn">Confiável até ${isoBR(f.liberacao.ate)}</span>`:""}`; };
+let certRec={}; // certidões enviadas pelo fornecedor no link, ainda não conferidas: data/suprimentos/certrecebidas/<fid>
+const certPill=f=>{ const r=certResumo(f), nr=Object.keys(certRec[f&&f.id]||{}).length; return `${nr?`<span class="pill c-pend">${nr} CND recebida(s) para conferir</span> `:""}<span class="pill ${r.cls}" title="${esc(r.lst.map(x=>x.t.curto+": "+x.s.txt).join(" · "))}">${esc(r.txt)}</span>${r.pior>=2&&liberacaoAtiva(f)?` <span class="pill c-warn">Confiável até ${isoBR(f.liberacao.ate)}</span>`:""}`; };
 const certDetalhe=r=>r.lst.filter(x=>x.s.nivel>=1).map(x=>`<b>${esc(x.t.curto)}</b>: ${esc(x.s.txt)}`).join(" · ");
 
 // leitura automática do texto do PDF
@@ -1481,6 +1482,7 @@ function renderCert(){
       return `<div class="certcard ${s.cls}${aberto?" open":""}">
         <div class="row" style="gap:8px"><b>${esc(t.nome)}</b><span class="spacer"></span><span class="pill ${s.cls}">${esc(s.txt)}</span></div>
         ${c&&c.validade?`<span class="hint">${c.municipio?"<b>"+esc(c.municipio)+"</b> · ":""}Emissão ${isoBR(c.emissao)} · Validade ${isoBR(c.validade)}${c.validadeEstimada?" (estimada)":""} · ${esc(SITUACOES[c.situacao]||"Situação não informada")}${c.cnpjConfere===true?" · CNPJ confere":c.cnpjConfere===false?' · <b style="color:var(--bad)">CNPJ diferente</b>':""}<br>Conferida em ${fmtData(c.conferidoEm)}${c.porNome?" por "+esc(c.porNome):""}${c.origem==="manual"?" (lançada à mão)":""}</span>`:`<span class="hint">Nenhuma certidão anexada.</span>`}
+        ${(certRec[f.id]||{})[t.id]?`<div class="notice info"><b>Enviada pelo fornecedor</b> em ${new Date(certRec[f.id][t.id].em).toLocaleDateString("pt-BR")}: ${esc(certRec[f.id][t.id].nome)}<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm primary" data-crec="${t.id}">Conferir</button><button type="button" class="btn ghost sm" data-crecdel="${t.id}">Descartar</button></div></div>`:""}
         <div class="row" style="gap:6px;flex-wrap:wrap">
           ${t.link?`<a class="btn sm" href="${t.link}" target="_blank" rel="noopener">${esc(t.rotulo||"Emitir no site oficial ↗")}</a>`:`<span class="hint">${esc(t.dica)}</span>`}${t.dica2?`<span class="hint">${esc(t.dica2)}</span>`:""}
           <label class="btn sm azul" style="cursor:pointer">Anexar PDF<input type="file" accept="application/pdf,.pdf" data-cfile="${t.id}" hidden></label>
@@ -1494,6 +1496,11 @@ function renderCert(){
   const cc=$("#cCartao"); if(cc) cc.onclick=()=>baixarCertidao(f,"cartaocnpj");
   $("#cCopiar").onclick=async()=>{ try{ await navigator.clipboard.writeText(soDig(f.cnpj)); toast("CNPJ copiado (só números)"); }catch(e){ toast("Copie o CNPJ manualmente"); } };
   el.querySelectorAll("[data-cfile]").forEach(i=>i.onchange=e=>{ const file=e.target.files[0]; e.target.value=""; if(file) lerCertidaoArquivo(f, i.dataset.cfile, file); });
+  el.querySelectorAll("[data-crec]").forEach(b=>b.onclick=async()=>{ const tipo=b.dataset.crec, R=(certRec[f.id]||{})[tipo]; if(!R) return; b.disabled=true;
+    try{ const file=new File([await lerPartes(R.base, R.partes)], R.nome, {type:"application/pdf"}); file.doLink=true; await lerCertidaoArquivo(f, tipo, file); }
+    catch(e){ b.disabled=false; toast("Não foi possível abrir a certidão recebida"); } });
+  el.querySelectorAll("[data-crecdel]").forEach(b=>b.onclick=async()=>{ if(b.dataset.ok!=="1"){ b.dataset.ok="1"; b.textContent="Confirmar descarte"; return; }
+    try{ await tirarCertRecebida(f.id, b.dataset.crecdel); renderCert(); }catch(e){ toast("Não foi possível descartar"); } });
   el.querySelectorAll("[data-cman]").forEach(b=>b.onclick=()=>{ const t=b.dataset.cman, c=cs[t]||{};
     certUI={...certUI, tipo:t, arquivo:null, aviso:{tipo:"info", html:"Preencha a emissão, a validade e a situação conforme a certidão."}, form:{emissao:c.emissao||"", validade:c.validade||"", situacao:c.situacao||"", municipio:c.municipio||""}}; renderCert(); });
   el.querySelectorAll("[data-cbaixar]").forEach(b=>b.onclick=()=>baixarCertidao(f, b.dataset.cbaixar));
@@ -1526,7 +1533,7 @@ async function lerCertidaoArquivo(f, tipo, file){
   const head=new Uint8Array(await file.slice(0,5).arrayBuffer());
   if(String.fromCharCode(...head)!=="%PDF-"){ toast("O arquivo precisa ser um PDF"); return; }
   const buf=new Uint8Array(await file.arrayBuffer()); let bin=""; for(let i=0;i<buf.length;i+=0x8000) bin+=String.fromCharCode.apply(null, buf.subarray(i,i+0x8000));
-  certUI={...certUI, tipo, cnpjConfere:null, lendo:true, arquivo:{nome:file.name, tamanho:file.size, b64:btoa(bin)}, form:{emissao:"",validade:"",situacao:""}, aviso:null}; renderCert();
+  certUI={...certUI, tipo, cnpjConfere:null, lendo:true, arquivo:{nome:file.name, tamanho:file.size, b64:btoa(bin), doLink:!!file.doLink}, form:{emissao:"",validade:"",situacao:""}, aviso:null}; renderCert();
   let L=null, via="";
   try{
     const r=await pdfParaConteudo(file);
@@ -1578,9 +1585,17 @@ async function salvarCertidao(f){
       cnpjConfere: U.arquivo ? (U.cnpjConfere??null) : (ant.cnpjConfere??null), arquivo, origem:U.arquivo?"pdf":"manual", conferidoEm:new Date().toISOString(), porNome:meuNome||""};
     const {id, ...resto}=f;
     await db.doc("data/suprimentos/fornecedores/"+f.id).set({...resto, certidoes:{...(f.certidoes||{}), [t.id]:rec}});
+    if(U.arquivo && U.arquivo.doLink) await tirarCertRecebida(f.id, t.id).catch(()=>{});
     certUI={...certUI, tipo:null, form:null, arquivo:null, aviso:null, cnpjConfere:null};
     renderCert(); toast(`Certidão ${t.curto} salva`);
   }catch(e){ msg.textContent="Não foi possível salvar. Confira sua conexão."; $("#cfSalvar").disabled=false; }
+}
+async function tirarCertRecebida(fid, tipo){
+  const ref=db.doc("data/suprimentos/certrecebidas/"+fid), d=await ref.get(); if(!d.exists) return;
+  const resto={...d.data()}, R=resto[tipo]; if(!R) return; delete resto[tipo];
+  if(Object.keys(resto).length) await ref.set(resto); else await ref.delete();
+  certRec={...certRec, [fid]:resto};
+  for(let i=0;i<R.partes;i++) await db.doc(`${R.base}/partes/${i}`).delete().catch(()=>{});
 }
 async function baixarCertidao(f, tipo){
   const c0=tipo==="exclusividade"?f.exclusividade:tipo==="cartaocnpj"?{arquivo:f.cartaoCnpj}:(f.certidoes||{})[tipo], c=c0, t=CERTS.find(x=>x.id===tipo)||{curto:tipo==="cartaocnpj"?"Cartão CNPJ":"Carta de exclusividade"}; if(!c||!c.arquivo) return;
@@ -3354,6 +3369,9 @@ resetForm();
         renderDrawer(); ids.forEach((i,k)=>{ if(v[k]!==undefined && $("#"+i)) $("#"+i).value=v[k]; }); if(foco) $("#"+foco)?.focus(); }, ()=>{}));
       subs.push(db.collection("data/suprimentos/precos").onSnapshot(snap=>{
         precosIdx=snap.docs.map(d=>d.data()); precosBuckets=null; vigCache={}; render(); if(openId) renderDrawer(); completarIndicePrecos();
+      }, ()=>{}));
+      subs.push(db.collection("data/suprimentos/certrecebidas").onSnapshot(snap=>{
+        const n={}; snap.docs.forEach(d=>n[d.id]=d.data()); if(JSON.stringify(n)===JSON.stringify(certRec)) return; certRec=n; renderForn();
       }, ()=>{}));
       subs.push(db.collection("data/suprimentos/fornecedores").onSnapshot(snap=>{
         fornecedores=snap.docs.map(d=>({id:d.id, ...d.data()})); renderForn(); if(openId) renderDrawer();

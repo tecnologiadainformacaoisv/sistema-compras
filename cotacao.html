@@ -51,7 +51,8 @@ input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-ra
   var KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtdmhiY21vbHZvbHhvcGVyZGluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NDQ1OTEsImV4cCI6MjExMDQyMDU5MX0.P8Vyrwl5odnMMR723X3vRn-gnzL4Lg9Lqs1Z3aElo8g";
   var TOKEN=location.hash.slice(1).trim().toLowerCase();
   var $=function(s){return document.querySelector(s);};
-  var app=$("#app"), dados=null, pdf=null;
+  var app=$("#app"), dados=null, pdf=null, cnds={};
+  var CERTS=[["federal","Federal (Receita/PGFN)"],["trabalhista","Trabalhista (CNDT)"],["fgts","FGTS (CRF/Caixa)"],["estadual","Estadual (SEFAZ)"],["municipal","Municipal (Prefeitura)"]];
   var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
   var norm=function(v){return String(v==null?"":v).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();};
   var dinheiro=function(v){return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});};
@@ -97,6 +98,10 @@ input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-ra
       '</div><label>Observações<textarea id="c_obs" maxlength="1000" rows="3">'+esc(R.obs||"")+'</textarea></label></div>'+
       '<div class="box"><h2>Proposta em papel timbrado e assinada *</h2><div class="hint">Obrigatória. Somente PDF, até 10 MB, com carimbo e assinatura (manual ou digital).'+(R.anexoNome?' Já recebemos <b>'+esc(R.anexoNome)+'</b>; anexe de novo só se quiser substituir.':'')+'</div>'+
         '<label class="drop"><input type="file" id="pdf" accept=".pdf,application/pdf"><span id="pdfNome">'+(R.anexoNome?'Trocar o PDF':'Anexar PDF')+'</span></label></div>'+
+      '<div class="box"><h2>Certidões negativas (CNDs)</h2><div class="hint">Se puder, envie junto as 5 certidões <b>emitidas neste mês</b>. PDF, até 5 MB cada. Elas agilizam o pedido de compra.</div><div class="grid">'+
+        CERTS.map(function(c){ var ja=(dados.certidoes||{})[c[0]];
+          return '<label class="drop"><input type="file" data-cnd="'+c[0]+'" accept=".pdf,application/pdf"><b>'+c[1]+'</b><div class="hint" id="cnd_'+c[0]+'">'+(ja?'Recebida: '+esc(ja)+' · clique para trocar':'Anexar PDF')+'</div></label>'; }).join("")+
+      '</div></div>'+
       '<div class="box"><div id="msg" role="alert"></div><button type="button" class="btn" id="enviar">'+(R.enviadoEm?'Enviar correção':'Enviar cotação')+'</button></div>';
     ligar(); somar();
   }
@@ -117,7 +122,21 @@ input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-ra
       if(f.size>10*1024*1024){ e.target.value=""; m.className="aviso err"; m.textContent="Arquivo muito grande (máx. 10 MB)."; return; }
       pdf=f; $("#pdfNome").textContent="📎 "+f.name;
     };
+    document.querySelectorAll("[data-cnd]").forEach(function(el){ el.onchange=async function(e){
+      var f=e.target.files[0]; if(!f) return; var tipo=el.getAttribute("data-cnd"), m=$("#msg"); m.className=""; m.textContent="";
+      var cab=new Uint8Array(await f.slice(0,4).arrayBuffer());
+      if(String.fromCharCode.apply(null,cab)!=="%PDF"){ e.target.value=""; m.className="aviso err"; m.textContent="A certidão precisa ser um PDF."; return; }
+      if(f.size>5*1024*1024){ e.target.value=""; m.className="aviso err"; m.textContent="Certidão muito grande (máx. 5 MB)."; return; }
+      cnds[tipo]=f; $("#cnd_"+tipo).textContent="📎 "+f.name;
+    }; });
     $("#enviar").onclick=enviar;
+  }
+  async function subir(file, aviso){
+    var buf=new Uint8Array(await file.arrayBuffer()), bin=""; for(var i=0;i<buf.length;i+=0x8000) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+    var b64=btoa(bin), CH=180000, n=Math.ceil(b64.length/CH);
+    var envio=Array.from(crypto.getRandomValues(new Uint8Array(8)),function(x){return x.toString(16).padStart(2,"0");}).join("");
+    for(var p=0;p<n;p++){ aviso(p+1,n); await rpc("cot_anexo",{p_token:TOKEN,p_envio:envio,p_parte:p,p_b64:b64.slice(p*CH,(p+1)*CH)}); }
+    return {envio:envio,partes:n,nome:file.name,tamanho:file.size};
   }
   function baixarPlanilha(){
     if(!window.XLSX){ $("#planMsg").textContent="Não foi possível gerar a planilha. Recarregue a página."; return; }
@@ -173,17 +192,16 @@ input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-ra
     if(!pdf && !(dados.resposta&&dados.resposta.anexoNome)) return erro("Anexe a proposta em papel timbrado e assinada (PDF).");
     b.disabled=true; m.className="hint"; m.textContent="Enviando…";
     try{
-      if(pdf){
-        var buf=new Uint8Array(await pdf.arrayBuffer()), bin=""; for(var i=0;i<buf.length;i+=0x8000) bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
-        var b64=btoa(bin), CH=180000, n=Math.ceil(b64.length/CH);
-        var envio=Array.from(crypto.getRandomValues(new Uint8Array(8)),function(x){return x.toString(16).padStart(2,"0");}).join("");
-        for(var p=0;p<n;p++){ m.textContent="Enviando o PDF ("+(p+1)+" de "+n+")…"; await rpc("cot_anexo",{p_token:TOKEN,p_envio:envio,p_parte:p,p_b64:b64.slice(p*CH,(p+1)*CH)}); }
-        r.anexo={envio:envio,partes:n,nome:pdf.name,tamanho:pdf.size};
-      }
+      if(pdf) r.anexo=await subir(pdf,function(p,n){ m.textContent="Enviando o PDF ("+p+" de "+n+")…"; });
       await rpc("cot_enviar",{p_token:TOKEN,p_resposta:r});
       // daqui em diante a cotação já foi gravada: falha ao recarregar não pode parecer falha no envio
-      pdf=null; try{ dados=await rpc("cot_abrir",{p_token:TOKEN}); desenhar(); }catch(e){}
-      var ok=$("#msg"); ok.className="aviso ok"; ok.textContent="Cotação enviada ao Instituto São Vicente. Obrigado!"; ok.scrollIntoView({block:"center"});
+      pdf=null;
+      var falharam=[];
+      for(var k=0;k<CERTS.length;k++){ var tipo=CERTS[k][0]; if(!cnds[tipo]) continue;
+        try{ m.textContent="Enviando a certidão "+CERTS[k][1]+"…"; await rpc("cot_certidao",{p_token:TOKEN,p_tipo:tipo,p_anexo:await subir(cnds[tipo],function(){})}); delete cnds[tipo]; }
+        catch(e){ falharam.push(CERTS[k][1]); } }
+      try{ dados=await rpc("cot_abrir",{p_token:TOKEN}); cnds={}; desenhar(); }catch(e){}
+      var ok=$("#msg"); ok.className="aviso "+(falharam.length?"err":"ok"); ok.textContent=falharam.length?"A cotação foi enviada, mas não recebemos: "+falharam.join(", ")+". Anexe de novo e envie.":"Cotação enviada ao Instituto São Vicente. Obrigado!"; ok.scrollIntoView({block:"center"});
     }catch(e){ erro(e.message); b.disabled=false; }
   }
   async function iniciar(){
