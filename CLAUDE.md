@@ -66,7 +66,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.3.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.4.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
@@ -136,6 +136,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 - Migration 005 (travas do link) aplicada em 30/11.
 - **Certidões pelo link (1.1.0, migration 009):** o fornecedor anexa as 5 CNDs (opcional, 5 MB cada); ficam em `data/suprimentos/certrecebidas/<fid>`. Desde a 1.3.0 **entram sozinhas** no cadastro quando o navegador de um assistente lê o PDF e tudo confere (tipo, CNPJ, mês atual, válida, negativa, não mais antiga que a do cadastro); senão ficam para Conferir. Qualquer lançamento manual tira a recebida da fila: vale a última (`cot_certidao` é pública, como as demais `cot_*`).
 - **Link do pedido de compra (1.2.0, migration 010):** a mensagem ao fornecedor leva `pedido.html#<código>` (sem login, 90 dias; recusa pedido cancelado). O PDF é gravado em `data/suprimentos/pclinks/` ao clicar em WhatsApp, e-mail, copiar, registrar ou baixar; `pc_abrir` é pública de propósito. Pendente: texto de observação da NF por município (a gestora vai enviar). Manual do Assistente ainda manda anexar o PDF.
+- **Tema (1.4.0):** botão Tema no topo abre modal Automático/Claro/Escuro (padrão do AILA); salvo em `localStorage.compras_tema` e aplicado antes da pintura. As páginas do fornecedor não têm o seletor.
 - **Prazo interno (1.1.0):** Mensal, Quinzenal e Semanal = 7 dias úteis (4 cotação + 3 entrega); pedidos antigos mantêm o prazo gravado. O link do fornecedor segue em 3 dias úteis. Manual do Solicitante: HTML atualizado, **Word/PDF ainda não**.
 - **Pendências:** nova exportação de dados no dia da virada (importar `banco-completo.json` exige mapear os ids antigos para os novos usuários); anexos continuam em base64 dentro do banco (migrar para Storage se o volume crescer); leitura com IA exigiria função no servidor + chave da API.
 
@@ -143,7 +144,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.3.0 em 2026-12-07).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.4.0 em 2026-12-07).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
