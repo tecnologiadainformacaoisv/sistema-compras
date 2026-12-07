@@ -407,7 +407,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 </section>
 
 </div></main>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.2.0</b> · atualizada em 07/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.3.0</b> · atualizada em 07/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1482,7 +1482,7 @@ function renderCert(){
       return `<div class="certcard ${s.cls}${aberto?" open":""}">
         <div class="row" style="gap:8px"><b>${esc(t.nome)}</b><span class="spacer"></span><span class="pill ${s.cls}">${esc(s.txt)}</span></div>
         ${c&&c.validade?`<span class="hint">${c.municipio?"<b>"+esc(c.municipio)+"</b> · ":""}Emissão ${isoBR(c.emissao)} · Validade ${isoBR(c.validade)}${c.validadeEstimada?" (estimada)":""} · ${esc(SITUACOES[c.situacao]||"Situação não informada")}${c.cnpjConfere===true?" · CNPJ confere":c.cnpjConfere===false?' · <b style="color:var(--bad)">CNPJ diferente</b>':""}<br>Conferida em ${fmtData(c.conferidoEm)}${c.porNome?" por "+esc(c.porNome):""}${c.origem==="manual"?" (lançada à mão)":""}</span>`:`<span class="hint">Nenhuma certidão anexada.</span>`}
-        ${(certRec[f.id]||{})[t.id]?`<div class="notice info"><b>Enviada pelo fornecedor</b> em ${new Date(certRec[f.id][t.id].em).toLocaleDateString("pt-BR")}: ${esc(certRec[f.id][t.id].nome)}<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm primary" data-crec="${t.id}">Conferir</button><button type="button" class="btn ghost sm" data-crecdel="${t.id}">Descartar</button></div></div>`:""}
+        ${(certRec[f.id]||{})[t.id]?`<div class="notice info"><b>Enviada pelo fornecedor</b> em ${new Date(certRec[f.id][t.id].em).toLocaleDateString("pt-BR")}: ${esc(certRec[f.id][t.id].nome)}${certMotivo[certRec[f.id][t.id].base]?`<br>Não entrou sozinha: ${esc(certMotivo[certRec[f.id][t.id].base])}.`:""}<div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn sm primary" data-crec="${t.id}">Conferir</button><button type="button" class="btn ghost sm" data-crecdel="${t.id}">Descartar</button></div></div>`:""}
         <div class="row" style="gap:6px;flex-wrap:wrap">
           ${t.link?`<a class="btn sm" href="${t.link}" target="_blank" rel="noopener">${esc(t.rotulo||"Emitir no site oficial ↗")}</a>`:`<span class="hint">${esc(t.dica)}</span>`}${t.dica2?`<span class="hint">${esc(t.dica2)}</span>`:""}
           <label class="btn sm azul" style="cursor:pointer">Anexar PDF<input type="file" accept="application/pdf,.pdf" data-cfile="${t.id}" hidden></label>
@@ -1583,12 +1583,53 @@ async function salvarCertidao(f){
       arquivo={nome:U.arquivo.nome, tamanho:U.arquivo.tamanho, partes:n}; }
     const rec={...(t.id==="municipal"?{municipio:F.municipio}:{}), emissao:F.emissao, validade:F.validade, situacao:F.situacao, validadeEstimada:!!F.validadeEstimada,
       cnpjConfere: U.arquivo ? (U.cnpjConfere??null) : (ant.cnpjConfere??null), arquivo, origem:U.arquivo?"pdf":"manual", conferidoEm:new Date().toISOString(), porNome:meuNome||""};
-    const {id, ...resto}=f;
-    await db.doc("data/suprimentos/fornecedores/"+f.id).set({...resto, certidoes:{...(f.certidoes||{}), [t.id]:rec}});
-    if(U.arquivo && U.arquivo.doLink) await tirarCertRecebida(f.id, t.id).catch(()=>{});
+    await gravarCertidao(f.id, t.id, rec);
+    await tirarCertRecebida(f.id, t.id).catch(()=>{}); // a última lançada vale: a recebida pelo link sai da fila
     certUI={...certUI, tipo:null, form:null, arquivo:null, aviso:null, cnpjConfere:null};
     renderCert(); toast(`Certidão ${t.curto} salva`);
   }catch(e){ msg.textContent="Não foi possível salvar. Confira sua conexão."; $("#cfSalvar").disabled=false; }
+}
+async function gravarCertidao(fid, tipo, rec){
+  const ref=db.doc("data/suprimentos/fornecedores/"+fid), d=await ref.get(); if(!d.exists) throw new Error("fornecedor");
+  await ref.set({...d.data(), certidoes:{...(d.data().certidoes||{}), [tipo]:rec}});
+}
+// ---- certidão recebida pelo link entra sozinha quando tudo confere; senão fica para conferir
+const certTentadas=new Set(), certMotivo={};
+let certAutoRodando=false, certAutoDeNovo=false;
+function motivoNaoAutomatica(L, tipo, ant){
+  const hoje=hojeISO();
+  if(L.tipo!==tipo) return "o PDF não parece ser desta certidão";
+  if(L.cnpjConfere!==true) return "o CNPJ não confere ou não foi encontrado";
+  if(!["negativa","efeito_negativa","regular"].includes(L.situacao)) return L.situacao==="positiva"?"certidão positiva (com débitos)":"situação não identificada";
+  if(!L.emissao || L.emissao.slice(0,7)!==hoje.slice(0,7) || L.emissao>hoje) return "não foi emitida neste mês ou a data não foi lida";
+  if(!L.validade || L.validade<hoje) return "vencida ou sem validade";
+  if(tipo==="municipal" && !L.municipio) return "município não identificado";
+  if(ant && ant.emissao && (ant.emissao>L.emissao || (ant.situacao==="positiva" && ant.emissao===L.emissao))) return "o cadastro já tem uma certidão mais recente";
+  return "";
+}
+async function importarCertsRecebidas(){
+  if(certAutoRodando){ certAutoDeNovo=true; return; } certAutoRodando=true; let tentou=false;
+  try{
+    for(const [fid, tipos] of Object.entries(certRec)) for(const [tipo, R] of Object.entries(tipos||{})){
+      const f=fornecedores.find(x=>x.id===fid);
+      if(!f || !CERTS.some(c=>c.id===tipo) || certTentadas.has(R.base) || (certUI.fid===fid && certUI.tipo===tipo)) continue;
+      certTentadas.add(R.base); tentou=true;
+      try{
+        const bytes=await lerPartes(R.base, R.partes), pdf=await pdfParaConteudo(new File([bytes], R.nome, {type:"application/pdf"}));
+        if(!pdf.texto){ certMotivo[R.base]="PDF escaneado, sem texto para ler"; continue; }
+        const L=lerCertidaoTexto(pdf.texto, f.cnpj), t=CERTS.find(c=>c.id===tipo);
+        if(!L.validade && L.emissao){ L.validade=somaDias(L.emissao,t.dias); L.validadeEstimada=true; }
+        const motivo=motivoNaoAutomatica(L, tipo, (f.certidoes||{})[tipo]);
+        if(motivo){ certMotivo[R.base]=motivo; continue; }
+        for(let i=0;i<R.partes;i++){ const d=await db.doc(`${R.base}/partes/${i}`).get(); await db.doc(certPath(fid,tipo,i)).set({b64:d.data().b64}); }
+        const rec={...(tipo==="municipal"?{municipio:L.municipio}:{}), emissao:L.emissao, validade:L.validade, situacao:L.situacao, validadeEstimada:!!L.validadeEstimada,
+          cnpjConfere:true, arquivo:{nome:R.nome, tamanho:bytes.length, partes:R.partes}, origem:"link", conferidoEm:new Date().toISOString(), porNome:"Fornecedor (link, automática)"};
+        await gravarCertidao(fid, tipo, rec); f.certidoes={...(f.certidoes||{}), [tipo]:rec};
+        await tirarCertRecebida(fid, tipo);
+        toast(`Certidão ${t.curto} de ${f.nome} atualizada pelo link`);
+      }catch(e){ certMotivo[R.base]="não foi possível ler o arquivo"; }
+    }
+  } finally { certAutoRodando=false; if(tentou) renderForn(); if(certAutoDeNovo){ certAutoDeNovo=false; importarCertsRecebidas(); } }
 }
 async function tirarCertRecebida(fid, tipo){
   const ref=db.doc("data/suprimentos/certrecebidas/"+fid), d=await ref.get(); if(!d.exists) return;
@@ -3392,10 +3433,10 @@ resetForm();
         precosIdx=snap.docs.map(d=>d.data()); precosBuckets=null; vigCache={}; render(); if(openId) renderDrawer(); completarIndicePrecos();
       }, ()=>{}));
       subs.push(db.collection("data/suprimentos/certrecebidas").onSnapshot(snap=>{
-        const n={}; snap.docs.forEach(d=>n[d.id]=d.data()); if(JSON.stringify(n)===JSON.stringify(certRec)) return; certRec=n; renderForn();
+        const n={}; snap.docs.forEach(d=>n[d.id]=d.data()); if(JSON.stringify(n)===JSON.stringify(certRec)) return; certRec=n; renderForn(); importarCertsRecebidas();
       }, ()=>{}));
       subs.push(db.collection("data/suprimentos/fornecedores").onSnapshot(snap=>{
-        fornecedores=snap.docs.map(d=>({id:d.id, ...d.data()})); renderForn(); if(openId) renderDrawer();
+        fornecedores=snap.docs.map(d=>({id:d.id, ...d.data()})); renderForn(); if(openId) renderDrawer(); importarCertsRecebidas();
       }, ()=>{}));
     } else if(myId){
       // Solicitante: só a própria área
