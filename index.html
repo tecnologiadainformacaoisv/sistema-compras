@@ -439,7 +439,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.4.1</b> · atualizada em 07/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.5.0</b> · atualizada em 08/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -2173,43 +2173,162 @@ function ligarHomologacao(p, A){
   const dv=$("#homDevolver"); if(dv) dv.onclick=()=>act("devolvido");
 }
 
+// ---- conferência da nota fiscal: assinatura gov.br íntegra + dados da própria nota ----
+// leitor mínimo de DER (estrutura da assinatura PKCS#7 que fica dentro do PDF)
+// aceita também o formato de comprimento indefinido (30 80 ... 00 00), usado pelo gov.br
+function derNo(b,p){ const tag=b[p]; let n=b[p+1], h=2;
+  if(n===0x80){ let q=p+2; while(!(b[q]===0 && b[q+1]===0)){ if(q>=b.length) throw new Error("formato"); q=derNo(b,q).fim; } return {tag, ini:p, corpo:p+2, ate:q, fim:q+2}; }
+  if(n&0x80){ const k=n&0x7f; n=0; for(let i=0;i<k;i++) n=n*256+b[p+2+i]; h+=k; }
+  if(p+h+n>b.length) throw new Error("formato"); return {tag, ini:p, corpo:p+h, ate:p+h+n, fim:p+h+n}; }
+function derFilhos(b,no){ const L=[]; for(let p=no.corpo;p<no.ate;){ const f=derNo(b,p); L.push(f); p=f.fim; } return L; }
+const hexDe=u=>Array.from(u,x=>x.toString(16).padStart(2,"0")).join("");
+const HASHES={"608648016503040201":"SHA-256","608648016503040202":"SHA-384","608648016503040203":"SHA-512"};
+function nomeCN(b,nome){ for(const rdn of derFilhos(b,nome)) for(const par of derFilhos(b,rdn)){ const [oid,val]=derFilhos(b,par); if(hexDe(b.subarray(oid.corpo,oid.fim))==="550403") return new TextDecoder(val.tag===0x1e?"utf-16be":"utf-8").decode(b.subarray(val.corpo,val.fim)); } return ""; }
+async function conferirUmaAssinatura(pdf, der, faixa){
+  const [a,l1,c,l2]=faixa, ci=derFilhos(der, derNo(der,0)), sd=derFilhos(der, derFilhos(der,ci[1])[0]);
+  const certs=sd.find(x=>x.tag===0xa0), si=derFilhos(der, derFilhos(der, sd[sd.length-1])[0]);
+  const serial=hexDe(der.subarray(...(s=>[s.corpo,s.fim])(derFilhos(der,si[1])[1])));
+  const hash=HASHES[hexDe(der.subarray(...(o=>[o.corpo,o.fim])(derFilhos(der,si[2])[0])))];
+  const attrs=si.find(x=>x.tag===0xa0), assinatura=si.filter(x=>x.tag===0x04).pop();
+  if(!hash || !attrs || !assinatura) throw new Error("formato");
+  let cert=null;
+  for(const ct of derFilhos(der,certs)){ const tbs=derFilhos(der, derFilhos(der,ct)[0]), k=tbs[0].tag===0xa0?1:0;
+    if(hexDe(der.subarray(tbs[k].corpo,tbs[k].fim))===serial){ cert={emissor:nomeCN(der,tbs[k+2]), titular:nomeCN(der,tbs[k+4]), spki:der.slice(tbs[k+5].ini,tbs[k+5].fim)}; break; } }
+  if(!cert) throw new Error("formato");
+  // 1) o resumo do conteúdo assinado precisa ser o mesmo do arquivo
+  const conteudo=new Uint8Array(l1+l2); conteudo.set(pdf.subarray(a,a+l1),0); conteudo.set(pdf.subarray(c,c+l2),l1);
+  const resumo=hexDe(new Uint8Array(await crypto.subtle.digest(hash, conteudo)));
+  let gravado="";
+  for(const at of derFilhos(der,attrs)){ const [oid,set]=derFilhos(der,at); if(hexDe(der.subarray(oid.corpo,oid.fim))==="2a864886f70d010904"){ const v=derFilhos(der,set)[0]; gravado=hexDe(der.subarray(v.corpo,v.fim)); } }
+  // 2) a assinatura precisa conferir com a chave do certificado
+  const assinado=der.slice(attrs.ini,attrs.fim); assinado[0]=0x31;
+  const chave=await crypto.subtle.importKey("spki", cert.spki, {name:"RSASSA-PKCS1-v1_5", hash}, false, ["verify"]);
+  const ok=resumo===gravado && await crypto.subtle.verify("RSASSA-PKCS1-v1_5", chave, der.slice(assinatura.corpo,assinatura.fim), assinado);
+  return {ok, govbr:/gov-br|governo federal do brasil/i.test(cert.emissor), assinante:cert.titular.split(":")[0].trim(), fim:c+l2};
+}
+async function verificarAssinaturaGov(pdf){
+  const txt=new TextDecoder("latin1").decode(pdf), achadas=[];
+  for(const m of txt.matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g)){
+    const f=m.slice(1).map(Number), hex=txt.slice(f[0]+f[1], f[2]).replace(/[^0-9a-fA-F]/g,"");
+    const der=new Uint8Array(hex.length>>1); for(let i=0;i<der.length;i++) der[i]=parseInt(hex.substr(i*2,2),16);
+    try{ achadas.push(await conferirUmaAssinatura(pdf, der, f)); }catch(e){ achadas.push({ok:false, govbr:false, assinante:"", fim:f[2]+f[3], ilegivel:true}); }
+  }
+  if(!achadas.length) return {ok:false, motivo:"o PDF não tem assinatura digital (escaneado, impresso de novo ou só com o selo colado)"};
+  const ultima=achadas.reduce((x,y)=>y.fim>x.fim?y:x), gov=achadas.find(x=>x.govbr && x.ok);
+  if(achadas.some(x=>x.ilegivel)) return {ok:false, motivo:"não foi possível conferir a assinatura do PDF"};
+  if(achadas.some(x=>!x.ok) || pdf.length-ultima.fim>2) return {ok:false, motivo:"o arquivo foi alterado depois de assinado"};
+  if(!gov) return {ok:false, motivo:"a assinatura não é do gov.br"};
+  return {ok:true, assinante:gov.assinante};
+}
+// dados lidos da própria nota. Na NF-e, a chave de acesso (44 números) traz o CNPJ do emitente e o número.
+function chaveNfeValida(k){ let s=0, p=2; for(let i=42;i>=0;i--){ s+=Number(k[i])*p; p=p===9?2:p+1; } const r=s%11; return Number(k[43])===(r<2?0:11-r); }
+function lerNotaTexto(texto){
+  const T=semAcento(texto), DIN=/\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)/g;
+  let chave="";
+  for(const m of T.matchAll(/(?<!\d)(?:\d{4}[ .]{0,3}){10}\d{4}(?!\d)/g)){ const k=m[0].replace(/\D/g,""); if(/^(55|65)$/.test(k.slice(20,22)) && chaveNfeValida(k)){ chave=k; break; } }
+  let valor=null; const depois=rot=>{ const i=T.indexOf(rot); if(i<0) return null; for(const l of T.slice(i+rot.length).split("\n").slice(0,4)){ const v=l.match(DIN); if(v) return numBR(v[v.length-1]); } return null; };
+  valor=depois("VALOR TOTAL DA NOTA");
+  if(valor==null){ const m=T.match(/VALOR TOTAL:\s*R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/); if(m) valor=numBR(m[1]); }
+  if(valor==null) valor=depois("VALOR TOTAL DO SERVICO") ?? depois("VALOR TOTAL DA NFS") ?? depois("VALOR LIQUIDO");
+  return {chave, cnpj:chave?chave.slice(6,20):"", numero:chave?String(Number(chave.slice(25,34))):"", valor,
+    cnpjs:[...T.matchAll(/\d{2}\.?\d{3}\.?\d{3}\s?\/\s?\d{4}\s?-?\s?\d{2}/g)].map(x=>x[0].replace(/\D/g,""))};
+}
+// motivos que barram a nota. g = grupo da lista de recebimento ({cnpj,total}); jaValido = soma das notas aceitas do fornecedor
+function motivosNota(assin, L, g, jaValido){
+  const M=[];
+  if(!assin.ok) M.push(assin.motivo);
+  if(!L) { M.push("não há texto no PDF para ler os dados (nota escaneada)"); return M; }
+  const alvo=soDig(g.cnpj);
+  if(alvo && !(L.cnpj ? L.cnpj===alvo : L.cnpjs.includes(alvo))) M.push("o CNPJ do emitente não é o do fornecedor do pedido de compra");
+  if(g.total>0){
+    if(L.valor==null) M.push("não foi possível ler o valor total da nota");
+    else if(jaValido+L.valor>g.total+0.01) M.push(`o valor passa do pedido de compra (pedido ${money(g.total)}; ${jaValido?"notas já aceitas "+money(jaValido)+"; ":""}esta nota ${money(L.valor)})`);
+  }
+  return M;
+}
+
 // ---------- nota fiscal atestada, enviada pela unidade na conferência ----------
-// Banco: pedidos/<uid>/notas/<pid>  {porFornecedor:{"<fornecedor>":{nome, tipo, tamanho, partes, base, em, porNome}}}
-//        pedidos/<uid>/arquivos/nf-<pid>-<n>/partes/<i>
-let notasCache={};
+// Banco: pedidos/<uid>/notas/<pid>  {porFornecedor:{"<fornecedor>":{lista:[{id, chave, numero, valor, assinante, nome, tipo, tamanho, partes, base, em, porNome, barrada?:[motivos], liberacao?:{motivo,porNome,em}}]}}}
+//        pedidos/<uid>/arquivos/nf-<pid>-<n>-<id>/partes/<i>
+// Nota barrada fica guardada (para o Setor conferir e liberar), mas não conta na prestação de contas.
+let notasCache={}, nfLib={id:null, motivo:""};
+const notasDe = (porF, forn) => { const x=(porF||{})[forn]; return x ? (x.lista||[x]) : []; };
+const notaVale = n => !n.barrada || !!n.liberacao;
+const somaNotas = L => L.filter(notaVale).reduce((s,n)=>s+(Number(n.valor)||0),0);
 function carregarNotas(p, forcar){
   if(!db || (notasCache[p.id] && !forcar)) return;
   notasCache[p.id]=notasCache[p.id]||{carregando:true, porFornecedor:{}};
   db.doc(`pedidos/${p.uid}/notas/${p.id}`).get().then(d=>{ notasCache[p.id]={porFornecedor:(d.exists&&d.data().porFornecedor)||{}}; if(openId===p.id) renderDrawer(); }).catch(()=>{ notasCache[p.id]={porFornecedor:{}}; });
 }
-function linhaNF(p, g, gi, edit){
-  const N=((notasCache[p.id]||{}).porFornecedor||{})[g.fornecedor];
-  return `<div class="row nfrow${edit&&!N?" nf-falta":""}" id="nfrow-${gi}" style="gap:8px;flex-wrap:wrap"><span class="hint"><b>Nota fiscal atestada (PDF)${edit?' <span class="req">*</span>':""}:</b> ${N?`${N.numero?`<b>NF nº ${esc(N.numero)}</b> · `:""}📄 ${esc(N.nome)} · enviada em ${fmtData(N.em)}${N.porNome?" por "+esc(N.porNome):""}`:(edit?"obrigatória para a prestação de contas do pedido. Informe o número e anexe a nota recebida e atestada.":"<span style='color:var(--warn)'>ainda não enviada pela unidade</span>")}</span>
-    ${N?`<button type="button" class="btn sm azul" data-nfbx="${gi}">Baixar NF</button>`:""}
-    ${edit?`<input data-nfnum="${gi}" value="${esc(N&&N.numero||"")}" placeholder="Nº da NF *" style="width:130px" aria-label="Número da nota fiscal"><label class="btn sm azul" style="cursor:pointer">${N?"Trocar NF":"Anexar nota fiscal (PDF)"}<input type="file" accept="application/pdf,.pdf" data-nfup="${gi}" hidden></label>`:""}</div>`;
+function linhaNota(n, gi, edit){
+  const vale=notaVale(n);
+  return `<div style="display:flex;flex-direction:column;gap:4px;width:100%">
+    <div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill ${vale?"s-entregue":"s-cancelada"}">${vale?"Aceita":"Barrada"}</span><span class="hint">${n.numero?`<b>NF nº ${esc(n.numero)}</b> · `:""}${n.valor!=null?money(n.valor)+" · ":""}📄 ${esc(n.nome)}${n.assinante?` · assinada por ${esc(n.assinante)}`:""} · enviada em ${fmtData(n.em)}${n.porNome?" por "+esc(n.porNome):""}</span>
+      <span class="row" style="gap:8px;margin-left:auto"><button type="button" class="btn sm azul" data-nfbx="${gi}" data-id="${esc(n.id||"")}">Baixar NF</button>${edit?`<button type="button" class="btn ghost sm" data-nfrm="${gi}" data-id="${esc(n.id||"")}">Remover</button>`:""}</span></div>
+    ${n.barrada&&!n.liberacao?`<div class="notice err"><b>Nota barrada:</b> ${n.barrada.map(esc).join("; ")}.<br>${canAdmin?"":"Envie a nota correta ou peça ao Setor de Suprimentos para conferir e liberar."}
+      ${canAdmin?(nfLib.id===n.id?`<label class="f">Justificativa da liberação (obrigatória)<textarea data-nfmotivo style="min-height:60px">${esc(nfLib.motivo)}</textarea></label><div class="row"><span class="spacer"></span><button type="button" class="btn ghost sm" data-nfcancela>Cancelar</button><button type="button" class="btn primary sm" data-nfok="${gi}" data-id="${esc(n.id)}">Liberar esta nota</button></div>`:`<div class="row" style="margin-top:6px"><button type="button" class="btn ghost sm" data-nflib="${esc(n.id)}">Liberar com justificativa</button></div>`):""}</div>`:""}
+    ${n.liberacao?`<span class="hint">Liberada por ${esc(n.liberacao.porNome||"-")} em ${fmtData(n.liberacao.em)}: ${esc(n.liberacao.motivo)}${n.barrada?` (barrada por: ${n.barrada.map(esc).join("; ")})`:""}</span>`:""}</div>`;
 }
-// grupo (fornecedor) com todos os itens conferidos e sem nota fiscal anexada
-const gruposSemNF = (p, c) => { const R=(andamento[p.id]||{}).recebimento; if(!R||!Array.isArray(R.grupos)) return []; const NF=(notasCache[p.id]||{}).porFornecedor||{};
-  return R.grupos.map((g,gi)=>({g,gi})).filter(({g})=>g.itens.every(i=>{ const x=((c||{}).itens||{})[i.n]; return x&&(x.ok==="S"||x.ok==="N"); }) && !NF[g.fornecedor]); };
+function linhaNF(p, g, gi, edit){
+  const L=notasDe((notasCache[p.id]||{}).porFornecedor, g.fornecedor), ok=L.some(notaVale);
+  return `<div class="row nfrow${edit&&!ok?" nf-falta":""}" id="nfrow-${gi}" style="gap:8px;flex-wrap:wrap"><span class="hint" style="width:100%"><b>Nota fiscal atestada (PDF)${edit?' <span class="req">*</span>':""}:</b> ${L.length?(g.total>0?`aceitas ${money(somaNotas(L))} de ${money(g.total)} do pedido de compra`:""):(edit?"obrigatória para a prestação de contas. Anexe o PDF original do fornecedor, atestado no gov.br (não vale escaneado).":"<span style='color:var(--warn)'>ainda não enviada pela unidade</span>")}</span>
+    ${L.map(n=>linhaNota(n,gi,edit)).join("")}
+    ${edit?`<label class="btn sm azul" style="cursor:pointer">${L.length?"Anexar outra nota (PDF)":"Anexar nota fiscal (PDF)"}<input type="file" accept="application/pdf,.pdf" data-nfup="${gi}" hidden></label>`:""}</div>`;
+}
+// grupo (fornecedor) com todos os itens conferidos e sem nota aceita (ou com nota barrada aguardando)
+const gruposSemNF = (p, c) => { const R=(andamento[p.id]||{}).recebimento; if(!R||!Array.isArray(R.grupos)) return []; const NF=(notasCache[p.id]||{}).porFornecedor;
+  return R.grupos.map((g,gi)=>({g,gi})).filter(({g})=>{ const L=notasDe(NF,g.fornecedor); return g.itens.every(i=>{ const x=((c||{}).itens||{})[i.n]; return x&&(x.ok==="S"||x.ok==="N"); }) && (!L.some(notaVale) || !L.every(notaVale)); }); };
+// grava a lista de um fornecedor sobre o que está no banco agora
+async function alterarNotas(p, forn, mudar){
+  const ref=db.doc(`pedidos/${p.uid}/notas/${p.id}`), d=await ref.get(), porF={...((d.exists&&d.data().porFornecedor)||{})};
+  const antes=notasDe(porF, forn), depois=mudar(antes);
+  if(depois.length) porF[forn]={lista:depois}; else delete porF[forn];
+  await ref.set({porFornecedor:porF, atualizadoEm:new Date().toISOString()});
+  notasCache[p.id]={porFornecedor:porF};
+  const ficam=new Set(depois.map(n=>n.base));
+  for(const n of antes) if(!ficam.has(n.base)) for(let i=0;i<n.partes;i++) await db.doc(`${n.base}/partes/${i}`).delete().catch(()=>{});
+}
+async function situacaoAposNota(p){
+  let c=conferencias[p.id];
+  if(!c){ const d=await db.doc(`pedidos/${p.uid}/conferencia/${p.id}`).get().catch(()=>null); c=d&&d.exists?d.data():null; }
+  return c?statusPorConferencia(p, c):null;
+}
 function ligarNotas(p){
   const R=(andamento[p.id]||{}).recebimento; if(!R) return;
-  document.querySelectorAll("[data-nfbx]").forEach(b=>b.onclick=async()=>{ const g=R.grupos[+b.dataset.nfbx], N=notasCache[p.id].porFornecedor[g.fornecedor];
+  const lista=gi=>notasDe((notasCache[p.id]||{}).porFornecedor, R.grupos[+gi].fornecedor);
+  document.querySelectorAll("[data-nfbx]").forEach(b=>b.onclick=async()=>{ const g=R.grupos[+b.dataset.nfbx], N=lista(b.dataset.nfbx).find(n=>(n.id||"")===b.dataset.id); if(!N) return;
     if(!downloads){ toast("Download indisponível nesta visualização"); return; }
     try{ const u=await lerPartes(N.base, N.partes); await downloads.save({filename:`${p.protocolo} - NF ${g.fornecedor} - ${N.nome}`, data:u}); }catch(e){ if(e?.code!=="declined") toast("Não foi possível baixar a nota fiscal"); } });
+  document.querySelectorAll("[data-nfrm]").forEach(b=>b.onclick=async()=>{ if(b.dataset.ok!=="1"){ b.dataset.ok="1"; b.textContent="Confirmar remoção"; return; }
+    try{ await alterarNotas(p, R.grupos[+b.dataset.nfrm].fornecedor, L=>L.filter(n=>(n.id||"")!==b.dataset.id)); renderDrawer(); }catch(e){ toast("Não foi possível remover"); } });
+  document.querySelectorAll("[data-nflib]").forEach(b=>b.onclick=()=>{ nfLib={id:b.dataset.nflib, motivo:""}; renderDrawer(); });
+  document.querySelectorAll("[data-nfmotivo]").forEach(t=>t.oninput=()=>{ nfLib.motivo=t.value; t.classList.remove("invalid"); });
+  document.querySelectorAll("[data-nfcancela]").forEach(b=>b.onclick=()=>{ nfLib={id:null, motivo:""}; renderDrawer(); });
+  document.querySelectorAll("[data-nfok]").forEach(b=>b.onclick=async()=>{ const motivo=nfLib.motivo.trim();
+    if(!canAdmin) return;
+    if(motivo.length<10){ document.querySelector("[data-nfmotivo]")?.classList.add("invalid"); toast("Escreva a justificativa (pelo menos 10 caracteres)"); return; }
+    b.disabled=true;
+    try{ await alterarNotas(p, R.grupos[+b.dataset.nfok].fornecedor, L=>L.map(n=>n.id===b.dataset.id?{...n, liberacao:{motivo, porNome:meuNome||"", em:new Date().toISOString()}}:n));
+      nfLib={id:null, motivo:""}; const novo=await situacaoAposNota(p); toast(novo==="entregue"?"Nota liberada: prestação de contas do pedido OK.":"Nota liberada"); renderDrawer(); render(); }
+    catch(e){ b.disabled=false; toast("Não foi possível liberar a nota"); } });
   document.querySelectorAll("[data-nfup]").forEach(inp=>inp.onchange=async()=>{ const file=inp.files[0]; inp.value=""; if(!file) return;
-    const gi=+inp.dataset.nfup, g=R.grupos[gi], numEl=document.querySelector(`[data-nfnum="${gi}"]`), numero=(numEl&&numEl.value||"").trim();
-    if(!numero){ numEl&&numEl.classList.add("invalid"); numEl&&numEl.focus(); toast("Informe o número da nota fiscal antes de anexar"); return; }
+    const gi=+inp.dataset.nfup, g=R.grupos[gi];
     if(!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)){ toast("Envie a nota fiscal em PDF"); return; }
     if(file.size>10*1024*1024){ toast("Arquivo muito grande (máx. 10 MB)"); return; }
-    try{ toast("Enviando a nota fiscal…");
-      const a=await arquivoParaAnexo(file), base=`pedidos/${p.uid}/arquivos/nf-${p.id}-${gi}`, CH=180000, n=Math.ceil(a.b64.length/CH);
+    try{ toast("Conferindo a nota fiscal…");
+      const assin=await verificarAssinaturaGov(new Uint8Array(await file.arrayBuffer()));
+      let L=null; try{ const r=await pdfParaConteudo(file); if(r.texto) L=lerNotaTexto(r.texto); }catch(e){}
+      const a=await arquivoParaAnexo(file), id=Date.now().toString(36), base=`pedidos/${p.uid}/arquivos/nf-${p.id}-${gi}-${id}`, CH=180000, n=Math.ceil(a.b64.length/CH);
       for(let i=0;i<n;i++) await db.doc(`${base}/partes/${i}`).set({b64:a.b64.slice(i*CH,(i+1)*CH)});
-      const atual=(notasCache[p.id]||{}).porFornecedor||{};
-      const porFornecedor={...atual, [g.fornecedor]:{numero, nome:a.nome, tipo:a.tipo, tamanho:a.tamanho, partes:n, base, em:new Date().toISOString(), porNome:meuNome||$("#nome")?.value||""}};
-      await db.doc(`pedidos/${p.uid}/notas/${p.id}`).set({porFornecedor, atualizadoEm:new Date().toISOString()});
-      notasCache[p.id]={porFornecedor};
-      const novo=conferencias[p.id]?await statusPorConferencia(p, conferencias[p.id]):null;
-      toast(novo==="entregue"?"Nota fiscal enviada: prestação de contas do pedido OK.":"Nota fiscal enviada. O Setor de Suprimentos já pode ver."); renderDrawer(); render();
+      const mesma=x=>!!(L&&L.chave) && x.chave===L.chave;
+      let motivos=[];
+      await alterarNotas(p, g.fornecedor, atual=>{
+        const aceitas=atual.filter(notaVale);
+        motivos=motivosNota(assin, L, g, somaNotas(aceitas.filter(x=>!mesma(x))));
+        const nota={id, chave:L?.chave||"", numero:L?.numero||"", valor:L?.valor??null, assinante:assin.assinante||"", nome:a.nome, tipo:a.tipo, tamanho:a.tamanho, partes:n, base, em:new Date().toISOString(), porNome:meuNome||$("#nome")?.value||"", ...(motivos.length?{barrada:motivos}:{})};
+        return [...(motivos.length?aceitas:aceitas.filter(x=>!mesma(x))), nota]; }); // só a última tentativa barrada fica
+      const novo=await situacaoAposNota(p);
+      toast(motivos.length?"Nota barrada. Veja o motivo abaixo.":novo==="entregue"?"Nota fiscal aceita: prestação de contas do pedido OK.":"Nota fiscal aceita."); renderDrawer(); render();
     }catch(e){ toast("Não foi possível enviar a nota fiscal. Tente de novo."); } });
 }
 
@@ -2273,8 +2392,8 @@ function resumoProcessoPdf(J, p, D){
   if(!R) kv([["Lista de recebimento","Ainda não liberada para a unidade."]]);
   else {
     const c=D.conf||{itens:{},entregas:{}};
-    R.grupos.forEach(g=>{ const e=(c.entregas||{})[g.fornecedor]||{}, nfm=D.notas[g.fornecedor];
-      kv([["Fornecedor",g.fornecedor],["Recebido em / por",`${e.data?new Date(e.data+"T12:00:00").toLocaleDateString("pt-BR"):"-"} · ${e.por||"-"}`],["Nota fiscal atestada", nfm?`${nfm.numero?"NF nº "+nfm.numero+" · ":""}${nfm.nome} (anexo)`:"não enviada"]]);
+    R.grupos.forEach(g=>{ const e=(c.entregas||{})[g.fornecedor]||{}, nfm=notasDe(D.notas,g.fornecedor).filter(notaVale);
+      kv([["Fornecedor",g.fornecedor],["Recebido em / por",`${e.data?new Date(e.data+"T12:00:00").toLocaleDateString("pt-BR"):"-"} · ${e.por||"-"}`],["Nota fiscal atestada", nfm.length?nfm.map(n=>`${n.numero?"NF nº "+n.numero+" · ":""}${n.nome} (anexo)${n.liberacao?" · liberada por "+(n.liberacao.porNome||"-")+": "+n.liberacao.motivo:""}`).join(" | "):"não enviada"]]);
       tab({head:[["Item","Produto","Pedida","Recebida","Conferido","Observação"]], body:g.itens.map(i=>{ const x=(c.itens||{})[i.n]||{}; return [i.n, T(i.descricao), fmtQtd(i.quantidade??0), x.qtd!=null&&x.qtd!==""?fmtQtd(x.qtd):"-", x.ok==="S"?"Sim":x.ok==="N"?"NÃO":"-", T(x.obs||"")]; }), styles:{fontSize:7.5, cellPadding:1.2}});
     });
   }
@@ -2289,7 +2408,7 @@ async function anexosProcesso(p, D){
   D.Gs.forEach(G=>{ const f=fornDaResposta(G.r); if(!f) return; CERTS.forEach(t=>{ const c=(f.certidoes||{})[t.id]; if(c&&c.arquivo) L.push({titulo:`CND ${t.curto} - ${f.nome}`, base:`data/suprimentos/certidoes/${f.id}-${t.id}`, meta:{...c.arquivo, tipo:"application/pdf"}}); });
     if(f.cartaoCnpj) L.push({titulo:`Cartão CNPJ - ${f.nome}`, base:`data/suprimentos/certidoes/${f.id}-cartaocnpj`, meta:{...f.cartaoCnpj, tipo:"application/pdf"}});
     if(exclusivoOk(f) && f.exclusividade.arquivo) L.push({titulo:`Carta de exclusividade - ${f.nome}`, base:`data/suprimentos/certidoes/${f.id}-exclusividade`, meta:{...f.exclusividade.arquivo, tipo:"application/pdf"}}); });
-  Object.entries(D.notas).forEach(([forn,N])=>L.push({titulo:`Nota fiscal atestada${N.numero?" nº "+N.numero:""} - ${forn}`, base:N.base, meta:N}));
+  Object.keys(D.notas).forEach(forn=>notasDe(D.notas,forn).filter(notaVale).forEach(N=>L.push({titulo:`Nota fiscal atestada${N.numero?" nº "+N.numero:""} - ${forn}`, base:N.base, meta:N})));
   return L;
 }
 async function anexarPdf(PDFLib, out, item, rodape){
@@ -2371,7 +2490,7 @@ async function gerarRelatorioControladoria(){
       const numero=`CTRL-${ano}-${String(seq++).padStart(4,"0")}`, out=await PDFLib.PDFDocument.create(), resumos=[], falhasTot=[];
       for(let i=0;i<G.lista.length;i++){ const p=G.lista[i]; msg.textContent=`${G.u}: montando processo ${i+1} de ${G.lista.length} (${p.protocolo})…`;
         const ini=out.getPageCount(); const {D, falhas}=await montarProcessoPdf(J, PDFLib, out, p, `${numero} · Processo ${p.protocolo}`);
-        const nfs=Object.values(D.notas||{}).map(n=>n.numero).filter(Boolean);
+        const nfs=Object.keys(D.notas||{}).flatMap(f=>notasDe(D.notas,f).filter(notaVale)).map(n=>n.numero).filter(Boolean);
         resumos.push({p, total:D.A&&D.A.decidido?D.A.totalEscolhido:null, forn:D.Gs.map(x=>x.r.fornecedor).join(", "), nfs, pag:ini+1, npag:out.getPageCount()-ini}); falhas.forEach(f=>falhasTot.push(`${p.protocolo}: ${f}`)); }
       const W=210, M=14, AZ=[0,32,96], tot=resumos.reduce((x,r)=>x+(r.total||0),0);
       const capaPdf = nCapa => { const d=new J({unit:"mm", format:"a4"});
@@ -3240,7 +3359,7 @@ function blocoRecebimento(p, a){
     <div class="row"><h3>Conferência do recebimento</h3><span class="spacer"></span><button type="button" class="btn azul" id="baixarReceb">Baixar lista (Excel)</button></div>
     <div class="row" style="gap:8px">${rs.div?`<span class="pill s-devolvida">${rs.div} divergência(s)</span>`:""}<span class="pill ${rs.completo?(rs.div?"s-devolvida":"s-entregue"):"s-analise"}">${rs.feitos} de ${rs.tot} itens conferidos</span>
       <span class="hint">${salvo&&salvo.atualizadoEm?`Atualizada pela unidade em ${fmtData(salvo.atualizadoEm)}${salvo.porNome?" por "+esc(salvo.porNome):""}`:"A unidade ainda não registrou a conferência."}</span></div>
-    <span class="hint">${edit?"A cada entrega, preencha a quantidade recebida e marque se está conferido. Em caso de problema (produto, marca ou quantidade diferente, item faltando ou avariado), marque <b>Não</b> e explique na observação. Ao terminar a conferência de um fornecedor, informe o número e <b>anexe a nota fiscal atestada em PDF</b> (obrigatória para a prestação de contas do pedido). Depois clique em <b>Salvar conferência</b>: o Setor de Suprimentos acompanha por aqui.":"Conferência preenchida pela unidade solicitante. Itens com divergência aparecem em vermelho."}</span>
+    <span class="hint">${edit?"A cada entrega, preencha a quantidade recebida e marque se está conferido. Em caso de problema (produto, marca ou quantidade diferente, item faltando ou avariado), marque <b>Não</b> e explique na observação. Ao terminar a conferência de um fornecedor, <b>anexe a nota fiscal do fornecedor em PDF, atestada no gov.br</b> (obrigatória para a prestação de contas do pedido). O sistema confere a assinatura, o CNPJ e o valor. Depois clique em <b>Salvar conferência</b>: o Setor de Suprimentos acompanha por aqui.":"Conferência preenchida pela unidade solicitante. Itens com divergência aparecem em vermelho."}</span>
     ${R.grupos.map((g,gi)=>{ const e=ent(g.fornecedor); return `<div style="display:flex;flex-direction:column;gap:8px">
       <div class="row" style="gap:8px"><b>${esc(g.fornecedor)}</b>${g.prazoEntrega?`<span class="hint">· prazo informado: ${esc(g.prazoEntrega)}</span>`:""}<span class="spacer"></span>${statusGrupo(g,c)}</div>
       ${edit?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><label class="f"><span>Recebido em <span class="req">*</span></span><input type="date" id="cgd-${gi}" data-gd="${gi}" value="${esc(e.data||"")}"></label><label class="f"><span>Recebido por <span class="req">*</span></span><input id="cgr-${gi}" data-gr="${gi}" value="${esc(e.por||"")}" placeholder="Nome de quem recebeu"></label></div>`
@@ -3326,7 +3445,7 @@ async function liberarRecebimento(p){
   const grupos=[]; let sem=0;
   A.porItem.forEach(x=>{ if(!x.aloc.length){ sem++; return; }
     x.aloc.forEach((a,ai)=>{ const w=a.rid, k=a.k;
-      let g=grupos.find(g=>g.rid===w); if(!g){ g={rid:w, fornecedor:Rs[k].fornecedor, prazoEntrega:Rs[k].prazoEntrega||"", itens:[]}; grupos.push(g); }
+      let g=grupos.find(g=>g.rid===w); if(!g){ g={rid:w, fornecedor:Rs[k].fornecedor, cnpj:soDig(fornDaResposta(Rs[k])?.cnpj), total:gruposVencedores(p,A).find(G=>G.rid===w)?.total||0, prazoEntrega:Rs[k].prazoEntrega||"", itens:[]}; grupos.push(g); }
       const it=itens[x.i]; g.itens.push({n:x.dividido?`${x.i+1}${"abcdefgh"[ai]}`:x.i+1, descricao:it.descricao, unidade:it.unidade, quantidade:x.dividido?a.q:(it.quantidade??null), obs:[it.obs||"", x.dividido?`quantidade dividida: ${fmtQtd(a.q)} de ${fmtQtd(x.q)} com este fornecedor`:""].filter(Boolean).join(" · "), marca:(Rs[k].marcas||[])[x.i]||""}); }); });
   const a=andamento[p.id]||{}, now=new Date().toISOString();
   const historico=[...(a.historico||[]), {status:statusOf(p), nota:"Lista de recebimento disponível: confira os produtos de cada fornecedor na entrega.", em:now, por:myId||null, porNome:a.responsavel||meuNome}].slice(-60);
