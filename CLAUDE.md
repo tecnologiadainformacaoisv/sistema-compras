@@ -69,6 +69,8 @@ O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/ses
 **Produção: 1.6.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
+- 🟡 (bateria de 08/12) Se o leitor de PDF não carregar, a nota fiscal é barrada como "escaneada": deveria pedir para tentar de novo.
+- 🟡 (bateria de 08/12) Falha ao gerar a solicitação dos faltantes é silenciosa (`catch` vazio ao salvar a conferência); salvar de novo gera.
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
 - 🟡 `gravarLink` com falha apaga o link da tela, mas ele continua ativo no banco: restaurar o anterior.
 - 🟡 Link é criado/recriado a cada redesenho (inclusive pedido devolvido, comprado ou homologado, e após expirar/encerrar): criar só na troca do select.
