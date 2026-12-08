@@ -439,7 +439,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.5.0</b> · atualizada em 08/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.6.0</b> · atualizada em 08/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -3292,14 +3292,15 @@ async function exportarMapa(p){
 }
 
 // ---------- itens faltantes na entrega → nova solicitação automática (mesmo solicitante) ----------
-// faltante = quantidade pedida - quantidade recebida (quando a recebida é menor). Item marcado "Não" sem quantidade = nada recebido.
+// Só quando a unidade pede o que faltou (ok="N"): faltante = quantidade pedida - recebida (sem quantidade = nada recebido).
+// Recebeu menos e aceitou assim (ok="S") não gera nada.
 // A nova solicitação fica ligada à original (origem) e a conferência guarda o vínculo (complemento) para não duplicar.
 function faltantesDe(p, c){
   const R=(andamento[p.id]||{}).recebimento; if(!R||!Array.isArray(R.grupos)) return [];
   const por=new Map();
-  R.grupos.forEach(g=>g.itens.forEach(i=>{ const x=(c.itens||{})[i.n]; if(!x) return; const ped=Number(i.quantidade); if(!(ped>0)) return;
+  R.grupos.forEach(g=>g.itens.forEach(i=>{ const x=(c.itens||{})[i.n]; if(!x || x.ok!=="N") return; const ped=Number(i.quantidade); if(!(ped>0)) return;
     const temQ = x.qtd!=null && x.qtd!=="" && !isNaN(Number(x.qtd));
-    const rec = temQ ? Number(x.qtd) : (x.ok==="N" ? 0 : ped);
+    const rec = temQ ? Number(x.qtd) : 0;
     const falta = Math.round((ped-rec)*1000)/1000; if(!(falta>0)) return;
     const k=String(parseInt(i.n,10)||i.n), o=por.get(k)||{descricao:i.descricao, unidade:i.unidade, quantidade:0, det:[], obsOrig:i.obs||""};
     o.quantidade=Math.round((o.quantidade+falta)*1000)/1000; o.det.push(`${g.fornecedor}: pedido ${fmtQtd(ped)}, recebido ${fmtQtd(rec)}${x.obs?" ("+x.obs+")":""}`); por.set(k,o); }));
@@ -3336,7 +3337,41 @@ const filhasDe = p => pedidos.filter(x=>x.origem && x.origem.pid===p.id);
 let conferencias={}, confDraft=null;
 const confVazia = () => ({itens:{}, entregas:{}});
 function confDe(p){ return (confDraft && confDraft.pid===p.id) ? confDraft.data : (conferencias[p.id] || confVazia()); }
-function itemDiverge(i, x){ if(!x) return false; if(x.ok==="N") return true; return x.qtd!=null && x.qtd!=="" && i.quantidade!=null && Number(x.qtd)!==Number(i.quantidade); }
+const temQtd = x => !!x && x.qtd!=null && x.qtd!=="" && !isNaN(Number(x.qtd));
+// situação de um item na conferência: [rótulo, classe do cartão]
+function estadoItem(i, x){
+  const q=temQtd(x)&&i.quantidade!=null ? Number(x.qtd)-Number(i.quantidade) : 0;
+  if(x&&x.ok==="S") return q<0?["Aceito com falta","c-warn"]:q>0?["Chegou a mais","c-warn"]:["Chegou OK","c-ok"];
+  if(x&&x.ok==="N") return ["Pedir o que faltou","c-bad"];
+  if(x&&x.aguarda) return ["Aguardando o restante","c-pend"];
+  return ["Falta conferir","c-pend"];
+}
+function escolhasItem(i, x){
+  const ped=i.quantidade!=null?Number(i.quantidade):null;
+  if(ped!=null){
+    if(!temQtd(x)) return "";
+    const q=Number(x.qtd);
+    if(q===ped) return `<span class="hint">Quantidade completa. Se houve algum problema, escreva na observação.</span>`;
+    if(q>ped) return `<span class="hint">Chegou mais do que o pedido. Escreva na observação.</span>`;
+  }
+  const op=(v,rot,marcado)=>`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="radio" name="esc-${i.n}" data-ce="${i.n}" value="${v}"${marcado?" checked":""} style="width:auto"><span>${rot}</span></label>`;
+  const falta=ped!=null?Math.round((ped-Number(x.qtd))*1000)/1000:null;
+  return `<b>${falta!=null?`Faltaram ${fmtQtd(falta)} ${esc(i.unidade||"")}. `:""}O que fazer?</b>`
+    +op("S","Está bom assim, não precisa comprar o que faltou", x.ok==="S")
+    +op("N", falta!=null?`Preciso do que faltou: gerar novo pedido de ${fmtQtd(falta)} ${esc(i.unidade||"")}`:"Preciso que o Setor resolva este item", x.ok==="N")
+    +(falta!=null?op("A","O restante ainda vai chegar", !!x.aguarda):"");
+}
+function cartaoItem(i, x){
+  const [rot,cls]=estadoItem(i,x), ped=i.quantidade!=null?Number(i.quantidade):null;
+  const dif=!!(x.dif||x.aguarda||x.ok==="N"||(temQtd(x)&&ped!=null&&Number(x.qtd)!==ped)), tudo=!dif&&x.ok==="S";
+  return `<div class="certcard ${cls}" id="cr-${i.n}">
+    <div class="row" style="gap:8px;flex-wrap:wrap"><span><b>${i.n}. ${esc(i.descricao)}</b><br><span class="hint">Pedido: <b>${ped!=null?fmtQtd(ped):"—"} ${esc(i.unidade||"")}</b>${i.marca?` · marca ${esc(i.marca)}`:""}${i.obs?` · Obs.: ${esc(i.obs)}`:""}</span></span><span class="hint" data-est style="margin-left:auto"><b>${rot}</b></span></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sm${tudo?" primary":""}" data-tudo="${i.n}" aria-pressed="${tudo}">✓ Chegou tudo certo</button><button type="button" class="btn sm${dif?" azul":""}" data-dif="${i.n}" aria-pressed="${dif}">Faltou ou veio com problema</button></div>
+    ${dif?`${ped!=null?`<label class="f">Quantos chegaram em bom estado?<input id="cq-${i.n}" data-cq="${i.n}" inputmode="decimal" style="max-width:180px" value="${x.qtd??""}"></label>`:""}<div data-esc style="display:flex;flex-direction:column;gap:6px">${escolhasItem(i,x)}</div>`:""}
+    ${dif||x.obs?`<input id="co-${i.n}" data-co="${i.n}" value="${esc(x.obs||"")}" placeholder="Observação (opcional): marca diferente, embalagem avariada…">`:""}
+  </div>`;
+}
+function itemDiverge(i, x){ if(!x) return false; if(x.ok==="N") return true; if(x.ok==="S") return false; return x.qtd!=null && x.qtd!=="" && i.quantidade!=null && Number(x.qtd)!==Number(i.quantidade); }
 function resumoConf(p, c){
   const R=(andamento[p.id]||{}).recebimento; if(!R || !Array.isArray(R.grupos)) return null;
   c = c || conferencias[p.id] || confVazia();
@@ -3359,22 +3394,19 @@ function blocoRecebimento(p, a){
     <div class="row"><h3>Conferência do recebimento</h3><span class="spacer"></span><button type="button" class="btn azul" id="baixarReceb">Baixar lista (Excel)</button></div>
     <div class="row" style="gap:8px">${rs.div?`<span class="pill s-devolvida">${rs.div} divergência(s)</span>`:""}<span class="pill ${rs.completo?(rs.div?"s-devolvida":"s-entregue"):"s-analise"}">${rs.feitos} de ${rs.tot} itens conferidos</span>
       <span class="hint">${salvo&&salvo.atualizadoEm?`Atualizada pela unidade em ${fmtData(salvo.atualizadoEm)}${salvo.porNome?" por "+esc(salvo.porNome):""}`:"A unidade ainda não registrou a conferência."}</span></div>
-    <span class="hint">${edit?"A cada entrega, preencha a quantidade recebida e marque se está conferido. Em caso de problema (produto, marca ou quantidade diferente, item faltando ou avariado), marque <b>Não</b> e explique na observação. Ao terminar a conferência de um fornecedor, <b>anexe a nota fiscal do fornecedor em PDF, atestada no gov.br</b> (obrigatória para a prestação de contas do pedido). O sistema confere a assinatura, o CNPJ e o valor. Depois clique em <b>Salvar conferência</b>: o Setor de Suprimentos acompanha por aqui.":"Conferência preenchida pela unidade solicitante. Itens com divergência aparecem em vermelho."}</span>
+    <span class="hint">${edit?"Para cada item, diga se <b>chegou tudo certo</b> ou se <b>faltou ou veio com problema</b>. Depois <b>anexe a nota fiscal do fornecedor em PDF, atestada no gov.br</b> (obrigatória para a prestação de contas do pedido; o sistema confere a assinatura, o CNPJ e o valor) e clique em <b>Salvar conferência</b>.":"Preenchida pela unidade solicitante. Itens em vermelho precisam de compra do que faltou ou têm entrega incompleta."}</span>
     ${R.grupos.map((g,gi)=>{ const e=ent(g.fornecedor); return `<div style="display:flex;flex-direction:column;gap:8px">
       <div class="row" style="gap:8px"><b>${esc(g.fornecedor)}</b>${g.prazoEntrega?`<span class="hint">· prazo informado: ${esc(g.prazoEntrega)}</span>`:""}<span class="spacer"></span>${statusGrupo(g,c)}</div>
       ${edit?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><label class="f"><span>Recebido em <span class="req">*</span></span><input type="date" id="cgd-${gi}" data-gd="${gi}" value="${esc(e.data||"")}"></label><label class="f"><span>Recebido por <span class="req">*</span></span><input id="cgr-${gi}" data-gr="${gi}" value="${esc(e.por||"")}" placeholder="Nome de quem recebeu"></label></div>`
         :`<span class="hint">Recebido em: <b>${e.data?new Date(e.data+"T12:00:00").toLocaleDateString("pt-BR"):"—"}</b> · Recebido por: <b>${esc(e.por||"—")}</b></span>`}
       ${linhaNF(p,g,gi,edit)}
-      <div class="tbl-wrap"><table><thead><tr><th class="num">Item</th><th>Produto</th><th>Unid</th><th class="num">Qtd. pedida</th><th>Marca</th><th class="num">Qtd. recebida</th><th>Conferido</th><th>Observação</th></tr></thead><tbody>
-      ${g.itens.map(i=>{ const x=(c.itens||{})[i.n]||{}; const bad=itemDiverge(i,x); return `<tr id="cr-${i.n}" class="${bad?"bad":""}"><td class="num">${i.n}</td><td>${esc(i.descricao)}${i.obs?`<br><span class="hint">Obs.: ${esc(i.obs)}</span>`:""}</td><td>${esc(i.unidade)}</td><td class="num">${fmtQtd(i.quantidade??0)}</td><td>${esc(i.marca||"")}</td>
-        ${edit?`<td class="num"><input id="cq-${i.n}" data-cq="${i.n}" inputmode="decimal" style="width:90px;text-align:right" value="${x.qtd??""}"></td>
-          <td><select id="ck-${i.n}" data-ck="${i.n}" style="width:96px"><option value="">—</option><option value="S"${x.ok==="S"?" selected":""}>Sim</option><option value="N"${x.ok==="N"?" selected":""}>Não</option></select></td>
-          <td><input id="co-${i.n}" data-co="${i.n}" value="${esc(x.obs||"")}" style="min-width:160px" placeholder="Opcional"></td>`
-        :`<td class="num">${x.qtd!=null&&x.qtd!==""?fmtQtd(x.qtd):"—"}</td><td>${x.ok==="S"?"Sim":x.ok==="N"?"<b>Não</b>":"—"}</td><td>${esc(x.obs||"")}</td>`}</tr>`; }).join("")}
-      </tbody></table></div></div>`; }).join("")}
+      ${edit?`${g.itens.length>1?`<div class="row"><button type="button" class="btn sm" data-todos="${gi}">✓ Chegou tudo deste fornecedor</button></div>`:""}${g.itens.map(i=>cartaoItem(i,(c.itens||{})[i.n]||{})).join("")}`
+      :`<div class="tbl-wrap"><table><thead><tr><th class="num">Item</th><th>Produto</th><th>Unid</th><th class="num">Qtd. pedida</th><th>Marca</th><th class="num">Qtd. recebida</th><th>Situação</th><th>Observação</th></tr></thead><tbody>
+      ${g.itens.map(i=>{ const x=(c.itens||{})[i.n]||{}; return `<tr class="${itemDiverge(i,x)?"bad":""}"><td class="num">${i.n}</td><td>${esc(i.descricao)}${i.obs?`<br><span class="hint">Obs.: ${esc(i.obs)}</span>`:""}</td><td>${esc(i.unidade)}</td><td class="num">${fmtQtd(i.quantidade??0)}</td><td>${esc(i.marca||"")}</td><td class="num">${x.qtd!=null&&x.qtd!==""?fmtQtd(x.qtd):"—"}</td><td>${estadoItem(i,x)[0]}</td><td>${esc(x.obs||"")}</td></tr>`; }).join("")}
+      </tbody></table></div>`}</div>`; }).join("")}
     ${R.semFornecedor?`<div class="notice info">${R.semFornecedor} item(ns) do pedido ainda sem fornecedor definido.</div>`:""}
     ${(()=>{ const cp=complementoDe(p)||(filhasDe(p)[0]&&{id:filhasDe(p)[0].id, protocolo:filhasDe(p)[0].protocolo}); if(cp) return `<div class="notice info">↩ Os itens faltantes desta entrega viraram a solicitação <b class="mono">${esc(cp.protocolo)}</b>, gerada automaticamente. ${pedidos.some(x=>x.id===cp.id)?`<button type="button" class="linkbtn" data-irped="${esc(cp.id)}">Abrir</button>`:""}</div>`;
-      return edit?`<span class="hint">Se faltar quantidade (recebido menor que o pedido, ou item marcado <b>Não</b> sem quantidade), ao salvar é gerada automaticamente uma <b>nova solicitação</b> com os itens faltantes.</span>`:""; })()}
+      return edit?`<span class="hint">Se você escolher <b>Preciso do que faltou</b>, ao salvar é gerada automaticamente uma <b>nova solicitação</b> só com essa quantidade.</span>`:""; })()}
     ${edit?`<div class="row"><span class="hint" id="confMsg">${confDraft&&confDraft.pid===p.id?"Alterações não salvas.":""}</span><span class="spacer"></span><button type="button" class="btn primary" id="salvarConf"${confDraft&&confDraft.pid===p.id?"":" disabled"}>Salvar conferência</button></div>`:""}
   </div>`;
 }
@@ -3389,7 +3421,8 @@ async function statusPorConferencia(p, c){
   if(!novo || novo===atual) return null;
   const R=(andamento[p.id]||{}).recebimento, obs=[];
   if(r.div && R) R.grupos.forEach(g=>g.itens.forEach(i=>{ const x=(c.itens||{})[i.n]; if(itemDiverge(i,x)) obs.push(`item ${i.n} (${g.fornecedor})${x&&x.obs?": "+x.obs:""}`); }));
-  const nota = novo==="entregue" ? `Prestação de contas do pedido OK: ${r.tot} item(ns) conferidos e nota(s) fiscal(is) anexada(s) pela unidade${r.div?` · ${r.div} item(ns) com divergência (${obs.slice(0,6).join("; ")}${obs.length>6?"…":""}): a diferença pode ser comprada nesta mesma solicitação`:" · sem divergência"}.` : `Recebido com pendência de item: ${r.div} item(ns) com divergência na conferência — ${obs.slice(0,6).join("; ")}${obs.length>6?"…":""}`;
+  const aceitos=((andamento[p.id]||{}).recebimento?.grupos||[]).flatMap(g=>g.itens).filter(i=>{ const x=(c.itens||{})[i.n]; return x&&x.ok==="S"&&temQtd(x)&&Number(x.qtd)<Number(i.quantidade); }).length;
+  const nota = novo==="entregue" ? `Prestação de contas do pedido OK: ${r.tot} item(ns) conferidos e nota(s) fiscal(is) anexada(s) pela unidade${r.div?` · ${r.div} item(ns) com divergência (${obs.slice(0,6).join("; ")}${obs.length>6?"…":""}): o que faltou vira uma nova solicitação`:" · sem divergência"}${aceitos?` · ${aceitos} item(ns) aceito(s) com quantidade menor`:""}.` : `Recebido com pendência de item: ${r.div} item(ns) com divergência na conferência — ${obs.slice(0,6).join("; ")}${obs.length>6?"…":""}`;
   const a=andamento[p.id]||{}, now=new Date().toISOString(), quem=meuNome||$("#nome")?.value||"Unidade solicitante";
   const historico=[...(a.historico||[]), {status:novo, nota, em:now, por:myId||null, porNome:quem}].slice(-60);
   const doc={...a, status:novo, ultimaNota:"", em:now, historico, uid:p.uid};
@@ -3402,10 +3435,24 @@ function ligarConferencia(p){
   const draft=()=>{ if(!confDraft || confDraft.pid!==p.id){ const base=conferencias[p.id]||confVazia(); confDraft={pid:p.id, data:JSON.parse(JSON.stringify({itens:base.itens||{}, entregas:base.entregas||{}}))}; }
     $("#salvarConf").disabled=false; $("#confMsg").textContent="Alterações não salvas."; return confDraft.data; };
   const it=n=>{ const d=draft(); d.itens[n]=d.itens[n]||{}; return d.itens[n]; };
-  const marca=n=>{ const i=R.grupos.flatMap(g=>g.itens).find(x=>String(x.n)===String(n)); const tr=$("#cr-"+n); if(i&&tr) tr.className=itemDiverge(i,confDraft.data.itens[n])?"bad":""; };
-  box.querySelectorAll("[data-cq]").forEach(el=>el.oninput=()=>{ const n=el.dataset.cq, v=el.value.trim(); it(n).qtd = v===""?"":(isNaN(numBR(v))?v:numBR(v)); marca(n); });
-  box.querySelectorAll("[data-ck]").forEach(el=>el.onchange=()=>{ const n=el.dataset.ck; it(n).ok=el.value; marca(n); });
-  box.querySelectorAll("[data-co]").forEach(el=>el.oninput=()=>{ it(el.dataset.co).obs=el.value; });
+  const achar=n=>R.grupos.flatMap(g=>g.itens).find(x=>String(x.n)===String(n));
+  const redesenha=n=>{ const el=$("#cr-"+n); el.outerHTML=cartaoItem(achar(n), confDraft.data.itens[n]||{}); ligarCartao($("#cr-"+n)); };
+  const tudo=n=>{ const d=draft(), i=achar(n); d.itens[n]={qtd:i.quantidade??"", ok:"S", obs:(d.itens[n]||{}).obs||""}; redesenha(n); };
+  const situacao=n=>{ const [rot,cls]=estadoItem(achar(n), it(n)), el=$("#cr-"+n); el.className="certcard "+cls; el.querySelector("[data-est]").innerHTML=`<b>${rot}</b>`; };
+  const ligarEscolhas=el=>el.querySelectorAll("[data-ce]").forEach(r=>r.onchange=()=>{ const n=r.dataset.ce, x=it(n); x.ok=r.value==="A"?"":r.value; x.aguarda=r.value==="A"; situacao(n); });
+  function ligarCartao(el){
+    el.querySelectorAll("[data-tudo]").forEach(b=>b.onclick=()=>tudo(b.dataset.tudo));
+    el.querySelectorAll("[data-dif]").forEach(b=>b.onclick=()=>{ const d=draft(), n=b.dataset.dif; if(b.getAttribute("aria-pressed")==="true") return; d.itens[n]={qtd:"", ok:"", dif:true, obs:(d.itens[n]||{}).obs||""}; redesenha(n); $("#cq-"+n)?.focus(); });
+    el.querySelectorAll("[data-cq]").forEach(q=>q.oninput=()=>{ const n=q.dataset.cq, i=achar(n), x=it(n), v=q.value.trim(); x.dif=true; x.aguarda=false;
+      x.qtd = v===""?"":(isNaN(numBR(v))?v:numBR(v));
+      x.ok = temQtd(x) && Number(x.qtd)>=Number(i.quantidade) ? "S" : "";
+      const box2=$("#cr-"+n).querySelector("[data-esc]"); box2.innerHTML=escolhasItem(i,x); ligarEscolhas(box2); situacao(n); });
+    el.querySelectorAll("[data-co]").forEach(o=>o.oninput=()=>{ it(o.dataset.co).obs=o.value; });
+    ligarEscolhas(el);
+  }
+  box.querySelectorAll('.certcard[id^="cr-"]').forEach(ligarCartao);
+  // marca como recebidos só os itens ainda não respondidos
+  box.querySelectorAll("[data-todos]").forEach(b=>b.onclick=()=>R.grupos[+b.dataset.todos].itens.forEach(i=>{ const x=(confDe(p).itens||{})[i.n]; if(!x || !(x.ok||x.dif||x.aguarda||temQtd(x))) tudo(i.n); }));
   const grp=gi=>{ const d=draft(), k=R.grupos[+gi].fornecedor; d.entregas[k]=d.entregas[k]||{}; return d.entregas[k]; };
   box.querySelectorAll("[data-gd]").forEach(el=>el.onchange=()=>{ grp(el.dataset.gd).data=el.value; });
   box.querySelectorAll("[data-gr]").forEach(el=>el.oninput=()=>{ grp(el.dataset.gr).por=el.value; });
@@ -3415,7 +3462,7 @@ function ligarConferencia(p){
     box.querySelectorAll(".invalid").forEach(x=>x.classList.remove("invalid"));
     const faltas=[];
     R.grupos.forEach((g,gi)=>{
-      const usado=g.itens.some(i=>{ const x=(confDraft.data.itens||{})[i.n]; return x && ((x.qtd!=="" && x.qtd!=null) || x.ok || (x.obs||"").trim()); });
+      const usado=g.itens.some(i=>{ const x=(confDraft.data.itens||{})[i.n]; return x && ((x.qtd!=="" && x.qtd!=null) || x.ok || x.dif || (x.obs||"").trim()); });
       if(!usado) return;
       const e=(confDraft.data.entregas||{})[g.fornecedor]||{};
       const semData=!e.data, semNome=!(e.por||"").trim();
@@ -3423,6 +3470,11 @@ function ligarConferencia(p){
       if(semNome) $("#cgr-"+gi)?.classList.add("invalid");
       if(semData||semNome) faltas.push(`${g.fornecedor}: ${[semData?"data do recebimento":"", semNome?"nome de quem recebeu":""].filter(Boolean).join(" e ")}`);
     });
+    // item marcado com problema precisa da quantidade e da escolha do que fazer
+    R.grupos.forEach(g=>g.itens.forEach(i=>{ const x=(confDraft.data.itens||{})[i.n]; if(!x || !x.dif || x.ok || x.aguarda) return;
+      const semQtd=i.quantidade!=null && !temQtd(x);
+      (semQtd?$("#cq-"+i.n):$("#cr-"+i.n))?.classList.add("invalid");
+      faltas.push(`item ${i.n}: ${semQtd?"informe quantos chegaram":"escolha o que fazer"}`); }));
     if(faltas.length){ $("#confMsg").innerHTML=`<b style="color:var(--bad)">Preencha antes de salvar:</b> ${faltas.map(esc).join("; ")}.`; box.querySelector(".invalid")?.focus(); return; }
     const b=$("#salvarConf"); b.disabled=true;
     const now=new Date().toISOString(), doc={...confDraft.data, ...(complementoDe(p)?{complemento:complementoDe(p)}:{}), atualizadoEm:now, porNome:meuNome||$("#nome")?.value||""};

@@ -66,7 +66,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.5.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.6.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
@@ -138,6 +138,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 - **Link do pedido de compra (1.2.0, migration 010):** a mensagem ao fornecedor leva `pedido.html#<código>` (sem login, 90 dias; recusa pedido cancelado). O PDF é gravado em `data/suprimentos/pclinks/` ao clicar em WhatsApp, e-mail, copiar, registrar ou baixar; `pc_abrir` é pública de propósito. Pendente: texto de observação da NF por município (a gestora vai enviar). Manual do Assistente ainda manda anexar o PDF.
 - **Tema (1.4.0):** botão Tema no topo abre modal Automático/Claro/Escuro (padrão do AILA); salvo em `localStorage.compras_tema` e aplicado antes da pintura. As páginas do fornecedor não têm o seletor.
 - **Trava da nota fiscal (1.5.0, 08/12):** a unidade não digita mais o número. Só PDF com assinatura gov.br íntegra (arquivo não alterado depois de assinado), com texto (escaneada não passa), CNPJ emitente igual ao do fornecedor e soma das notas até o total do pedido de compra dele; várias notas por fornecedor. Nota barrada fica guardada e não conta; assistente/gestão libera com justificativa. Conferido no navegador (não consulta o ITI nem a cadeia do certificado, nem a autenticidade na SEFAZ). Listas de recebimento liberadas antes da 1.5.0 não têm CNPJ/total: só valem assinatura e texto. Pendente: conferir contrato/faturamento quando chegarem os textos por município.
+- **Conferência por perguntas (1.6.0, 08/12, pedido da gestora por áudio):** cada item é "Chegou tudo certo" ou "Faltou ou veio com problema". Quem aceita menos marca "está bom assim" (`ok="S"`, não gera nada, não é divergência); só "Preciso do que faltou" (`ok="N"`) gera a nova solicitação; "ainda vai chegar" deixa o item em aberto. A leitura automática dos itens da nota foi proposta e **não** foi feita. Manual do Solicitante ainda descreve a tabela antiga. Em aberto: item com "Preciso do que faltou" impede Concluir o pedido original (perguntar à gestora); se a unidade gerar o pedido do que faltou e depois aceitar, o pedido gerado continua (o Setor cancela).
 - **Prazo interno (1.1.0):** Mensal, Quinzenal e Semanal = 7 dias úteis (4 cotação + 3 entrega); pedidos antigos mantêm o prazo gravado. O link do fornecedor segue em 3 dias úteis. Manual do Solicitante: HTML atualizado, **Word/PDF ainda não**.
 - **Pendências:** nova exportação de dados no dia da virada (importar `banco-completo.json` exige mapear os ids antigos para os novos usuários); anexos continuam em base64 dentro do banco (migrar para Storage se o volume crescer); leitura com IA exigiria função no servidor + chave da API.
 
@@ -145,7 +146,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.5.0 em 2026-12-08).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.6.0 em 2026-12-08).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
