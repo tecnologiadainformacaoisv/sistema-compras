@@ -439,7 +439,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.6.0</b> · atualizada em 08/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.6.1</b> · atualizada em 08/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1082,6 +1082,8 @@ function prazoCotacao(){ return addDiasUteis(new Date().toISOString(), 3); } // 
 const LINK_COTACAO="https://compras.institutosaovicente.com.br/cotacao.html#";
 let links={};
 const linkFalhou=new Set(); // pedido|fornecedor cuja gravação falhou (evita tentar em laço a cada redesenho)
+const linksNovos=new Map(); // gravados nesta tela e ainda não devolvidos pelo banco
+let linksProntos=false; // antes da primeira leitura não dá para saber se o link já existe
 function prazoLink(p){ const d=new Date(prazoCotacao(p)); d.setHours(23,59,59,0); return d.toISOString(); }
 const linkAtivo = l => l.status!=="encerrado" && Date.parse(l.expiraEm)>Date.now();
 const linksDoPedido = pid => Object.values(links).filter(l=>l.pid===pid).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
@@ -1092,12 +1094,13 @@ const chaveItens = L => JSON.stringify((L||[]).map(i=>[String(i.descricao||""),S
 // registros antigos, sem a lista gravada, só dá para conferir pela quantidade de itens
 function itensMudaram(reg, p){ if(!reg) return false; if(reg.itensCotados) return chaveItens(reg.itensCotados)!==chaveItens(p.itens);
   const n=reg.nItens ?? (reg.precos||reg.vencedores)?.length; return n!=null && n!==(p.itens||[]).length; }
-async function gravarLink(l){ links[l.token]=l; try{ await db.doc("data/suprimentos/links/"+l.token).set(l); return true; }catch(e){ delete links[l.token]; linkFalhou.add(l.pid+"|"+l.fid); toast("Não foi possível gerar o link do fornecedor. Confira a conexão."); if(openId===l.pid) renderDrawer(); return false; } }
-function garantirLink(p,f){
+async function gravarLink(l){ const ant=links[l.token]; links[l.token]=l; if(!ant) linksNovos.set(l.token,l); try{ await db.doc("data/suprimentos/links/"+l.token).set(l); return true; }catch(e){ if(ant) links[l.token]=ant; else { delete links[l.token]; linksNovos.delete(l.token); } linkFalhou.add(l.pid+"|"+l.fid); toast("Não foi possível gerar o link do fornecedor. Confira a conexão."); if(openId===l.pid) renderDrawer(); return false; } }
+function garantirLink(p,f,criar){
   if(!db || !f || f.impedimento || !(p.itens||[]).length || linkFalhou.has(p.id+"|"+f.id)) return null;
   const ja=linkDe(p.id,f.id);
   if(ja){ if(chaveItens(ja.itens)===chaveItens(p.itens)) return ja;
     const n={...ja, itens:itensDoLink(p)}; delete n.respondidoEm; gravarLink(n); return n; }
+  if(!criar || !linksProntos) return null;
   const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
   const l={token, pid:p.id, uid:p.uid, protocolo:p.protocolo||"", fid:f.id, fornecedor:f.nome||"", categoria:catBase(p.categoria), municipio:p.municipio||"", tipo:p.tipo||"",
     itens:itensDoLink(p), criadoEm:new Date().toISOString(), expiraEm:prazoLink(p), criadoPor:meuNome||"", status:"aberto"};
@@ -1157,7 +1160,7 @@ function ligarVigentes(p){ const b=$("#vigTrazer"); if(b) b.onclick=()=>trazerVi
 function ligarEnvio(p){
   ligarLinks(p);
   const sel=$("#envForn"); if(!sel) return;
-  sel.onchange=()=>{ linkFalhou.delete(p.id+"|"+sel.value); envioUI.fid=sel.value; envioUI.msg=null; renderDrawer(); };
+  sel.onchange=()=>{ linkFalhou.delete(p.id+"|"+sel.value); envioUI.fid=sel.value; envioUI.msg=null; garantirLink(p, fornecedores.find(x=>x.id===sel.value), true); renderDrawer(); };
   $("#envMsg").oninput=e=>{ envioUI.msg=e.target.value; linksEnvio(p); };
   linksEnvio(p);
   $("#envXlsx").onclick=()=>baixarCotacao(p);
@@ -2317,7 +2320,9 @@ function ligarNotas(p){
     if(file.size>10*1024*1024){ toast("Arquivo muito grande (máx. 10 MB)"); return; }
     try{ toast("Conferindo a nota fiscal…");
       const assin=await verificarAssinaturaGov(new Uint8Array(await file.arrayBuffer()));
-      let L=null; try{ const r=await pdfParaConteudo(file); if(r.texto) L=lerNotaTexto(r.texto); }catch(e){}
+      let L=null; try{ const r=await pdfParaConteudo(file); if(r.texto) L=lerNotaTexto(r.texto); }
+      catch(e){ // só segue quando o problema é do próprio arquivo; falha de carregamento não pode barrar a nota
+        if(!window.pdfjsLib || !/InvalidPDF|Password|Format/i.test(e?.name||"")){ toast("Não foi possível ler o PDF agora. Confira a internet e envie de novo."); return; } }
       const a=await arquivoParaAnexo(file), id=Date.now().toString(36), base=`pedidos/${p.uid}/arquivos/nf-${p.id}-${gi}-${id}`, CH=180000, n=Math.ceil(a.b64.length/CH);
       for(let i=0;i<n;i++) await db.doc(`${base}/partes/${i}`).set({b64:a.b64.slice(i*CH,(i+1)*CH)});
       const mesma=x=>!!(L&&L.chave) && x.chave===L.chave;
@@ -3310,7 +3315,7 @@ async function gerarSolicitacaoFaltantes(p, c){
   const F=faltantesDe(p, c); if(!F.length) return null;
   const now=new Date().toISOString();
   const itens=F.map((o,ix)=>({aba:"", linha:ix+1, descricao:o.descricao, unidade:o.unidade, quantidade:o.quantidade, obs:`Faltante da ${p.protocolo} · ${o.det.join(" · ")}`.slice(0,500)}));
-  const ex=c.complemento && pedidos.find(x=>x.id===c.complemento.id);
+  const ex=(c.complemento && pedidos.find(x=>x.id===c.complemento.id)) || filhasDe(p)[0];
   if(ex){ // já existe: atualiza os itens enquanto ainda não foi analisada; depois disso não mexe
     if(statusOf(ex)!=="recebida") return {id:ex.id, protocolo:ex.protocolo, novo:false, travada:true};
     await db.doc(`pedidos/${p.uid}/lista/${ex.id}`).set({...ex._raw, itens, totalItens:itens.length, atualizadoEm:now});
@@ -3406,6 +3411,7 @@ function blocoRecebimento(p, a){
       </tbody></table></div>`}</div>`; }).join("")}
     ${R.semFornecedor?`<div class="notice info">${R.semFornecedor} item(ns) do pedido ainda sem fornecedor definido.</div>`:""}
     ${(()=>{ const cp=complementoDe(p)||(filhasDe(p)[0]&&{id:filhasDe(p)[0].id, protocolo:filhasDe(p)[0].protocolo}); if(cp) return `<div class="notice info">↩ Os itens faltantes desta entrega viraram a solicitação <b class="mono">${esc(cp.protocolo)}</b>, gerada automaticamente. ${pedidos.some(x=>x.id===cp.id)?`<button type="button" class="linkbtn" data-irped="${esc(cp.id)}">Abrir</button>`:""}</div>`;
+      if(edit && salvo && !(confDraft&&confDraft.pid===p.id) && faltantesDe(p,salvo).length) return `<div class="notice err"><b>O pedido do que faltou ainda não foi gerado.</b><div class="row" style="margin-top:6px"><button type="button" class="btn sm primary" id="gerarFalt">Gerar o pedido agora</button></div></div>`;
       return edit?`<span class="hint">Se você escolher <b>Preciso do que faltou</b>, ao salvar é gerada automaticamente uma <b>nova solicitação</b> só com essa quantidade.</span>`:""; })()}
     ${edit?`<div class="row"><span class="hint" id="confMsg">${confDraft&&confDraft.pid===p.id?"Alterações não salvas.":""}</span><span class="spacer"></span><button type="button" class="btn primary" id="salvarConf"${confDraft&&confDraft.pid===p.id?"":" disabled"}>Salvar conferência</button></div>`:""}
   </div>`;
@@ -3451,6 +3457,9 @@ function ligarConferencia(p){
     ligarEscolhas(el);
   }
   box.querySelectorAll('.certcard[id^="cr-"]').forEach(ligarCartao);
+  const gf=$("#gerarFalt"); if(gf) gf.onclick=async()=>{ gf.disabled=true;
+    try{ const c2=await gerarSolicitacaoFaltantes(p, conferencias[p.id]); if(c2) toast(`Solicitação ${c2.protocolo} gerada com os itens faltantes.`); renderDrawer(); render(); }
+    catch(e){ gf.disabled=false; toast("Não foi possível gerar o pedido. Confira a internet e tente de novo."); } };
   // marca como recebidos só os itens ainda não respondidos
   box.querySelectorAll("[data-todos]").forEach(b=>b.onclick=()=>R.grupos[+b.dataset.todos].itens.forEach(i=>{ const x=(confDe(p).itens||{})[i.n]; if(!x || !(x.ok||x.dif||x.aguarda||temQtd(x))) tudo(i.n); }));
   const grp=gi=>{ const d=draft(), k=R.grupos[+gi].fornecedor; d.entregas[k]=d.entregas[k]||{}; return d.entregas[k]; };
@@ -3482,7 +3491,8 @@ function ligarConferencia(p){
       conferencias[p.id]=doc; confDraft=null;
       const novo=await statusPorConferencia(p, doc);
       const semNF=gruposSemNF(p, doc);
-      let comp=null; try{ comp=await gerarSolicitacaoFaltantes(p, conferencias[p.id]||doc); }catch(e){}
+      let comp=null; try{ comp=await gerarSolicitacaoFaltantes(p, conferencias[p.id]||doc); }
+      catch(e){ setTimeout(()=>toast("A conferência foi salva, mas o pedido do que faltou não foi gerado. Use o botão “Gerar o pedido agora”."), 3600); }
       if(comp && !comp.travada) setTimeout(()=>toast(comp.novo?`Nova solicitação ${comp.protocolo} gerada automaticamente com os itens faltantes.`:`Solicitação ${comp.protocolo} dos itens faltantes atualizada.`), 3600);
       toast(novo==="entregue"?"Conferência salva: prestação de contas do pedido OK.":novo==="pendencia"?"Conferência salva: pedido marcado como recebido com pendência de item.":"Conferência salva. O Setor de Suprimentos já pode ver.");
       if(novo!=="entregue" && semNF.length) setTimeout(()=>toast(`Falta anexar a nota fiscal de ${semNF.map(x=>x.g.fornecedor).join(", ")} para a prestação de contas do pedido.`), 1800);
@@ -3629,7 +3639,7 @@ resetForm();
       subs.push(db.collection("data/suprimentos/homologacoes").onSnapshot(snap=>{ homolog={}; snap.docs.forEach(d=>homolog[d.id]=d.data()); render(); if(mapaAberto) renderMapa(); }, ()=>{}));
       subs.push(db.collection("data/suprimentos/gastos").onSnapshot(snap=>{ gastos={}; snap.docs.forEach(d=>gastos[d.id]=d.data()); atualizarSaldoViews(); }, ()=>{}));
       subs.push(db.collection("data/suprimentos/links").onSnapshot(snap=>{ const marca=()=>openId?linksDoPedido(openId).map(l=>[l.token,l.status,l.expiraEm,l.respondidoEm].join()).join(";"):"";
-        const antes=marca(); const n={}; snap.docs.forEach(d=>n[d.id]=d.data()); links=n; if(!openId || marca()===antes) return;
+        const antes=marca(); const n={}; snap.docs.forEach(d=>n[d.id]=d.data()); linksNovos.forEach((l,t)=>{ if(n[t]) linksNovos.delete(t); else n[t]=l; }); links=n; linksProntos=true; if(!openId || marca()===antes) return;
         const ids=["newStatus","newResp","newNota"], v=ids.map(i=>$("#"+i)?.value), foco=document.activeElement?.id;
         renderDrawer(); ids.forEach((i,k)=>{ if(v[k]!==undefined && $("#"+i)) $("#"+i).value=v[k]; }); if(foco) $("#"+foco)?.focus(); }, ()=>{}));
       subs.push(db.collection("data/suprimentos/precos").onSnapshot(snap=>{

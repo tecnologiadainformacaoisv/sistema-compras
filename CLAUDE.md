@@ -66,14 +66,10 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.6.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.6.1.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
-- 🟡 (bateria de 08/12) Se o leitor de PDF não carregar, a nota fiscal é barrada como "escaneada": deveria pedir para tentar de novo.
-- 🟡 (bateria de 08/12) Falha ao gerar a solicitação dos faltantes é silenciosa (`catch` vazio ao salvar a conferência); salvar de novo gera.
 - 🟡 Reenvio de correção: gravar `andamento` antes de `status/` (falha parcial deixa preso em "devolvida"). Pedidos corrigidos antes da 0.5.2: reenviar a correção.
-- 🟡 `gravarLink` com falha apaga o link da tela, mas ele continua ativo no banco: restaurar o anterior.
-- 🟡 Link é criado/recriado a cada redesenho (inclusive pedido devolvido, comprado ou homologado, e após expirar/encerrar): criar só na troca do select.
 - 🟡 Prazo do link conta da seleção; "Copiar mensagem" não renova; nunca encurtar prazo já dado.
 - 🟡 Empate: o frete CIF é avaliado entre todos, não só entre os de menor prazo (código antigo, afeta quem ganha).
 - 🟡 `gravarForn` regrava o documento inteiro com a cópia da tela: liberar/retirar com tela desatualizada pode apagar certidão ou impedimento gravado por outra pessoa. Reler antes de gravar.
@@ -148,7 +144,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.6.0 em 2026-12-08).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.6.1 em 2026-12-08).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
