@@ -6,7 +6,7 @@
 
 ## Última sessão (lida automaticamente)
 
-> Atualizada pelo comando `/registre` (em `~/.claude/commands/`). Leia antes de qualquer tarefa.
+> Atualizada pelo comando `/registrar` (em `~/.claude/commands/`). Leia antes de qualquer tarefa.
 
 @docs/sessao.md
 
@@ -62,7 +62,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ---
 
-## Retomar daqui (atualizado em 2026-12-03)
+## Retomar daqui (atualizado em 2026-12-09)
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
