@@ -160,7 +160,7 @@
     // Cópia de segurança: lê todos os documentos (e a lista de perfis) em páginas pequenas.
     // Só funciona para quem tem nível de dona: as regras de acesso devolvem o resto vazio.
     async function exportar(progresso) {
-      var docs = [], ultimo = "", TAM = 200;
+      var docs = [], ultimo = "", TAM = 40;
       for (;;) {
         var r = await sb.from("docs").select("path,dados,atualizado_em").gt("path", ultimo).order("path").limit(TAM);
         if (r.error) throw erro(r.error);

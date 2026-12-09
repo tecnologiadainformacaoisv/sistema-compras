@@ -3,7 +3,7 @@
 > Gerado pelo comando `/registrar`. Sobrescrito a cada registro; o histórico fica no Git. Sem dados pessoais (o repositório é público): nomes, e-mails e telefones ficam na memória local.
 
 ## Estado agora
-- **Produção: versão 1.7.2** (09/12/2026) em `https://compras.institutosaovicente.com.br/`, conferida no site.
+- **Produção: versão 1.7.3** (09/12/2026) em `https://compras.institutosaovicente.com.br/`, conferida no site.
 - Branch `master`, tudo enviado ao GitHub. Último commit de código: `469fb21 fix: desempate pelo frete so entre os de menor prazo; ... (1.7.2)`. Este arquivo e o ajuste no `CLAUDE.md` ficam **sem commit** até o `/encerrar`.
 - Banco: **não verificado hoje**. O conector do Supabase respondeu "sem permissão" (voltou à conta pessoal). Último dado conhecido (03/12): 13 MB, 6 documentos, 4 usuários. Na conta de dona, o backup de hoje leu 60 documentos (3,0 MB).
 

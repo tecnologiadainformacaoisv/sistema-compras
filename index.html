@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.7.2</b> · atualizada em 09/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.7.3</b> · atualizada em 09/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -453,7 +453,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="libs/supabase.min.js"></script>
-<script src="js/supabase-adapter.js?v=1.7.1"></script>
+<script src="js/supabase-adapter.js?v=1.7.3"></script>
 <script>
 (() => {
 const TIPOS = ["Emergencial","Mensal","Quinzenal","Semanal","Cotação para compra futura"];
@@ -1088,18 +1088,18 @@ async function baixarBackup(){
     const corpo={formato:BACKUP_FORMATO, versao:1, geradoEm:agora, geradoPor:meuNome||"", sistema:(($("#versao")||{}).textContent||"").trim(), totais:{docs:R.docs.length, perfis:R.perfis.length}, docs:R.docs, perfis:R.perfis};
     const blob=new Blob([JSON.stringify(corpo)],{type:"application/json"});
     await downloads.save({filename:`backup-compras-isv-${agora.slice(0,10)}.json`, data:blob});
-    await db.doc("config/backup").set({em:agora, porNome:meuNome||"", docs:R.docs.length, bytes:blob.size});
-    backupMsg(`Cópia baixada: ${R.docs.length} documentos, ${(blob.size/1048576).toFixed(1)} MB.`); toast("Cópia dos dados baixada");
+    let registrou=true; try{ await db.doc("config/backup").set({em:agora, porNome:meuNome||"", docs:R.docs.length, bytes:blob.size}); }catch(e){ registrou=false; }
+    backupMsg(`Cópia baixada: ${R.docs.length} documentos, ${(blob.size/1048576).toFixed(1)} MB.${registrou?"":" Não foi possível registrar a data da cópia no sistema."}`); toast("Cópia dos dados baixada");
   }catch(e){ backupMsg("Não foi possível gerar a cópia. Tente de novo; se repetir, avise o desenvolvimento."); }
   finally{ backupOcupado=false; const b=$("#backupBaixar"); if(b) b.disabled=false; }
 }
 async function conferirBackup(arq){
-  if(backupOcupado||!arq) return; backupOcupado=true; backupMsg("Lendo o arquivo…");
+  if(backupOcupado||!arq) return; if(!souDona){ toast("Só as donas conferem a cópia"); return; } backupOcupado=true; backupMsg("Lendo o arquivo…");
   try{
     let B; try{ B=JSON.parse(await arq.text()); }catch(e){ throw new Error("Este arquivo não é um backup do sistema (não abre como JSON)."); }
     if(!B||B.formato!==BACKUP_FORMATO||!Array.isArray(B.docs)) throw new Error("Este arquivo não é um backup do Compras - ISV.");
     if(B.totais&&B.totais.docs!==B.docs.length) throw new Error(`Arquivo incompleto: deveria ter ${B.totais.docs} documentos e tem ${B.docs.length}.`);
-    if(B.docs.some(d=>!d||typeof d.path!=="string"||typeof d.dados!=="object")) throw new Error("Arquivo com documento inválido.");
+    if(B.docs.some(d=>!d||typeof d.path!=="string"||!d.dados||typeof d.dados!=="object"||Array.isArray(d.dados))) throw new Error("Arquivo com documento inválido.");
     backupMsg("Comparando com o banco atual…");
     const R=await db.exportar(n=>backupMsg(`Comparando com o banco atual… ${n}`));
     const ign=p=>p==="config/backup", mb=new Map(B.docs.filter(d=>!ign(d.path)).map(d=>[d.path,JSON.stringify(d.dados)])), ma=new Map(R.docs.filter(d=>!ign(d.path)).map(d=>[d.path,JSON.stringify(d.dados)]));
@@ -1407,7 +1407,8 @@ let impUI=null;
 // `extra` é um objeto ou uma função (documento atual) => objeto, para o que depende do conteúdo atual (histórico).
 async function gravarForn(f, extra){
   const ref=db.doc("data/suprimentos/fornecedores/"+f.id); let base;
-  try{ const d=await ref.get(); base=d.exists?d.data():null; }catch(e){ base=null; }
+  const d=await ref.get();   // se a leitura falhar, o erro sobe e nada é gravado (gravar com a cópia da tela apagaria dados de outra pessoa)
+  base=d.exists?d.data():null;
   if(!base){ const {id, ...resto}=f; base=resto; }
   const patch=typeof extra==="function"?extra(base):extra;
   await ref.set({...base, ...patch}); return patch; }

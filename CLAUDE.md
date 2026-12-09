@@ -67,7 +67,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.7.2.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.7.3.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Prazo do link conta da seleção; "Copiar mensagem" não renova; nunca encurtar prazo já dado.
@@ -76,6 +76,7 @@ O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/ses
 - 🟡 "Lançar à mão" nas 5 certidões sem PDF libera o pedido de compra (o PDF só é exigido para fornecedor confiável).
 - 💡 Comparar `obs` dos itens (JS e SQL); "Responder até" da planilha usar a validade do link; especificação na planilha da página do fornecedor; desempate pela data da 1ª resposta e aviso de fornecedor duplicado no mapa.
 - 💡 Tempo real filtra por coluna gerada (`parent`): se o evento não chegar, a resposta aparece pela consulta de 20 s.
+- Já resolvido (1.7.3, revisão do dia): `gravarForn` aborta se a releitura falhar; backup em páginas de 40 documentos; registrar a data do backup falhando não diz mais que a cópia falhou; o script de restauração só aceita o projeto Compras por https (ou 127.0.0.1 em teste), bloqueia o projeto do outro sistema e envia no máximo ~5 MB por vez.
 - Já resolvido (1.7.2): desempate pelo frete só entre os de menor prazo; `libUI.retirar` zera ao fechar pedido/mapa; a opção de exceções só redesenha quando muda; aviso do "Conferir" diz quando nenhum preço foi mantido.
 - Já resolvido (1.6.2): `gravarForn` relê o documento antes de gravar (histórico calculado sobre o atual); reenvio de correção grava `andamento` antes de `status/`.
 - Já resolvido (0.5.4, migration 006): preço antigo em item novo. Respostas e escolha de vencedores gravam `itensCotados`; o que não bate com os itens atuais sai da comparação (compara produto, unidade e quantidade; `obs` não).
@@ -147,7 +148,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.7.2 em 2026-12-09).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.7.3 em 2026-12-09).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
