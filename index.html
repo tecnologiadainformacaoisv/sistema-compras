@@ -356,6 +356,11 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   <div class="panel" style="padding:0;gap:0"><div id="equipeList"></div></div>
   <div class="row"><span class="hint" id="equipeMsg"></span><span class="spacer"></span><button class="btn primary" id="salvarEquipe" disabled>Salvar equipe</button></div>
   <div class="notice info">Os <b>tetos mensais por categoria</b> e os saldos ficam no topo do <b>Painel de Suprimentos</b> (botão <b>Editar tetos</b>).</div>
+  <div class="panel" id="backupPanel" style="gap:10px">
+    <div class="row" style="flex-wrap:wrap"><h3 style="margin:0">Cópia de segurança dos dados</h3><span class="spacer"></span><span class="hint" id="backupUltimo">Nenhuma cópia registrada.</span></div>
+    <span class="hint">O banco gratuito não faz backup automático. O botão baixa um arquivo com tudo o que está no sistema: pedidos, cotações, fornecedores, certidões, notas fiscais e configurações, com os anexos. Sugestão: baixe uma vez por semana e guarde em pasta protegida. O arquivo tem dados pessoais e de fornecedores: não envie por e-mail nem WhatsApp.</span>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn azul" id="backupBaixar">Baixar cópia dos dados</button><label class="btn ghost" style="cursor:pointer">Conferir um arquivo de backup<input type="file" id="backupArq" accept=".json,application/json" hidden></label><span class="hint" id="backupMsg" role="status"></span></div>
+  </div>
 </section>
 
 <section id="view-painel" class="view" hidden style="flex-direction:column;gap:16px">
@@ -439,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.6.2</b> · atualizada em 09/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.7.0</b> · atualizada em 09/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1062,6 +1067,51 @@ $("#salvarEquipe").onclick=async()=>{
   try{ await db.doc("config/equipe").set({assistentes:equipeRascunho||equipe, gestores:gestoresRascunho||gestores, atualizadoEm:new Date().toISOString()}); $("#equipeMsg").textContent=""; toast("Equipe de Suprimentos salva"); }
   catch(e){ $("#salvarEquipe").disabled=false; $("#equipeMsg").textContent="Não foi possível salvar. Só a dona da página altera a equipe."; }
 };
+
+// ---------- cópia de segurança (só a dona) ----------
+const BACKUP_FORMATO="compras-isv-backup";
+let backupOcupado=false, backupInfo=null;
+function backupMostrarUltimo(){ const el=$("#backupUltimo"); if(!el) return;
+  if(!backupInfo||!backupInfo.em){ el.textContent="Nenhuma cópia registrada."; el.style.color=""; return; }
+  const dias=Math.floor((Date.now()-new Date(backupInfo.em))/864e5), velho=dias>=7;
+  el.innerHTML=`Última cópia: <b>${fmtData(backupInfo.em)}</b>${backupInfo.porNome?" por "+esc(backupInfo.porNome):""} · ${backupInfo.docs||0} documentos${velho?` · <b>faz ${dias} dias</b>`:""}`;
+  el.style.color=velho?"var(--bad)":""; }
+const backupMsg=t=>{ const el=$("#backupMsg"); if(el) el.textContent=t; };
+async function baixarBackup(){
+  if(backupOcupado) return; if(!souDona){ toast("Só as donas baixam a cópia"); return; }
+  if(!db.exportar){ toast("Cópia indisponível neste ambiente"); return; }
+  backupOcupado=true; $("#backupBaixar").disabled=true; backupMsg("Lendo os dados…");
+  try{
+    const R=await db.exportar(n=>backupMsg(`Lendo os dados… ${n} documentos`));
+    if(!R.docs.length) throw new Error("vazio");
+    const agora=new Date().toISOString();
+    const corpo={formato:BACKUP_FORMATO, versao:1, geradoEm:agora, geradoPor:meuNome||"", sistema:(($("#versao")||{}).textContent||"").trim(), totais:{docs:R.docs.length, perfis:R.perfis.length}, docs:R.docs, perfis:R.perfis};
+    const blob=new Blob([JSON.stringify(corpo)],{type:"application/json"});
+    await downloads.save({filename:`backup-compras-isv-${agora.slice(0,10)}.json`, data:blob});
+    await db.doc("config/backup").set({em:agora, porNome:meuNome||"", docs:R.docs.length, bytes:blob.size});
+    backupMsg(`Cópia baixada: ${R.docs.length} documentos, ${(blob.size/1048576).toFixed(1)} MB.`); toast("Cópia dos dados baixada");
+  }catch(e){ backupMsg("Não foi possível gerar a cópia. Tente de novo; se repetir, avise o desenvolvimento."); }
+  finally{ backupOcupado=false; const b=$("#backupBaixar"); if(b) b.disabled=false; }
+}
+async function conferirBackup(arq){
+  if(backupOcupado||!arq) return; backupOcupado=true; backupMsg("Lendo o arquivo…");
+  try{
+    let B; try{ B=JSON.parse(await arq.text()); }catch(e){ throw new Error("Este arquivo não é um backup do sistema (não abre como JSON)."); }
+    if(!B||B.formato!==BACKUP_FORMATO||!Array.isArray(B.docs)) throw new Error("Este arquivo não é um backup do Compras - ISV.");
+    if(B.totais&&B.totais.docs!==B.docs.length) throw new Error(`Arquivo incompleto: deveria ter ${B.totais.docs} documentos e tem ${B.docs.length}.`);
+    if(B.docs.some(d=>!d||typeof d.path!=="string"||typeof d.dados!=="object")) throw new Error("Arquivo com documento inválido.");
+    backupMsg("Comparando com o banco atual…");
+    const R=await db.exportar(n=>backupMsg(`Comparando com o banco atual… ${n}`));
+    const ign=p=>p==="config/backup", mb=new Map(B.docs.filter(d=>!ign(d.path)).map(d=>[d.path,JSON.stringify(d.dados)])), ma=new Map(R.docs.filter(d=>!ign(d.path)).map(d=>[d.path,JSON.stringify(d.dados)]));
+    let iguais=0, alt=0, soBackup=0, soBanco=0;
+    mb.forEach((j,p)=>{ if(!ma.has(p)) soBackup++; else if(ma.get(p)===j) iguais++; else alt++; });
+    ma.forEach((j,p)=>{ if(!mb.has(p)) soBanco++; });
+    backupMsg(`Arquivo íntegro de ${fmtData(B.geradoEm)}: ${B.docs.length} documentos. Em relação ao banco de agora: ${iguais} iguais, ${alt} alterados depois da cópia, ${soBanco} criados depois, ${soBackup} que não estão mais no banco.`);
+  }catch(e){ backupMsg(e&&e.message&&!/^Failed|NetworkError/.test(e.message)?e.message:"Não foi possível conferir o arquivo."); }
+  finally{ backupOcupado=false; const i=$("#backupArq"); if(i) i.value=""; }
+}
+$("#backupBaixar").onclick=baixarBackup;
+$("#backupArq").onchange=e=>conferirBackup(e.target.files[0]);
 
 // ---------- fornecedores e envio para cotação ----------
 const soDig = v => String(v||"").replace(/\D/g,"");
@@ -3666,6 +3716,7 @@ resetForm();
     render();
   }
 
+  db.doc("config/backup").onSnapshot(d=>{ backupInfo=d.exists?d.data():null; backupMostrarUltimo(); }, ()=>{});
   db.doc("config/excecoes").onSnapshot(d=>{ excecoesOff=!!(d.exists&&d.data().desativadas); redesenharLiberacao(); }, ()=>{});
   db.doc("config/tetos").onSnapshot(d=>{ tetos=d.exists?(d.data().itens||[]):[]; atualizarSaldoViews(); }, ()=>{});
   // equipe definida pela dona da página

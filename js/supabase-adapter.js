@@ -157,11 +157,31 @@
         }
       };
     }
-    return { doc: doc, collection: collection };
+    // Cópia de segurança: lê todos os documentos (e a lista de perfis) em páginas pequenas.
+    // Só funciona para quem tem nível de dona: as regras de acesso devolvem o resto vazio.
+    async function exportar(progresso) {
+      var docs = [], ultimo = "", TAM = 200;
+      for (;;) {
+        var r = await sb.from("docs").select("path,dados,atualizado_em").gt("path", ultimo).order("path").limit(TAM);
+        if (r.error) throw erro(r.error);
+        r.data.forEach(function (x) { docs.push({ path: x.path, dados: x.dados, atualizado_em: x.atualizado_em }); });
+        if (progresso) progresso(docs.length);
+        if (r.data.length < TAM) break;
+        ultimo = r.data[r.data.length - 1].path;
+      }
+      var perfis = [];
+      try {
+        var p = await sb.from("perfis").select("id,nome,email,nivel");
+        if (!p.error && p.data) perfis = p.data;
+      } catch (e) { /* perfis é só referência: o backup vale sem eles */ }
+      return { docs: docs, perfis: perfis };
+    }
+
+    return { doc: doc, collection: collection, exportar: exportar };
   }
 
   function criarDownloads(doc) {
-    var TIPOS = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf", csv: "text/csv;charset=utf-8" };
+    var TIPOS = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf", csv: "text/csv;charset=utf-8", json: "application/json" };
     return {
       save: async function (o) {
         var ext = (o.filename.split(".").pop() || "").toLowerCase();
