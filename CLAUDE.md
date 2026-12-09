@@ -48,6 +48,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 ├── cotacao.html            ← página pública do fornecedor (link de cotação)
 ├── js/supabase-adapter.js  ← substitui window.claude (login, banco, downloads)
 ├── supabase/migrations/    ← SQL aplicado no projeto Compras ISV (em ordem)
+├── scripts/restaurar-backup.py ← restaura um backup baixado pelo botão da aba Equipe
 ├── CNAME                   ← compras.institutosaovicente.com.br (GitHub Pages, publicado em 2026-11-16)
 ├── docs/
 │   ├── documentacao-tecnica.md
@@ -62,7 +63,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ---
 
-## Retomar daqui (atualizado em 2026-12-09)
+## Retomar daqui (atualizado em 2026-12-09, fim do dia)
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
@@ -134,12 +135,12 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 - **Link de cotação do fornecedor (0.5.0, 2026-11-27):** `cotacao.html#<código>`, sem login, vale 3 dias úteis, permite reenvio, exige PDF timbrado; a resposta entra sozinha no mapa (`respostas/link-<fid>`). O visitante anônimo não lê tabelas: só chama `cot_abrir`, `cot_anexo` e `cot_enviar` (migration 004), que são públicas de propósito (aviso do linter é esperado). Links ficam em `data/suprimentos/links/<código>`.
 - Migration 005 (travas do link) aplicada em 30/11.
 - **Certidões pelo link (1.1.0, migration 009):** o fornecedor anexa as 5 CNDs (opcional, 5 MB cada); ficam em `data/suprimentos/certrecebidas/<fid>`. Desde a 1.3.0 **entram sozinhas** no cadastro quando o navegador de um assistente lê o PDF e tudo confere (tipo, CNPJ, mês atual, válida, negativa, não mais antiga que a do cadastro); senão ficam para Conferir. Qualquer lançamento manual tira a recebida da fila: vale a última (`cot_certidao` é pública, como as demais `cot_*`).
-- **Link do pedido de compra (1.2.0, migration 010):** a mensagem ao fornecedor leva `pedido.html#<código>` (sem login, 90 dias; recusa pedido cancelado). O PDF é gravado em `data/suprimentos/pclinks/` ao clicar em WhatsApp, e-mail, copiar, registrar ou baixar; `pc_abrir` é pública de propósito. Pendente: texto de observação da NF por município (a gestora vai enviar). Manual do Assistente ainda manda anexar o PDF.
+- **Link do pedido de compra (1.2.0, migration 010):** a mensagem ao fornecedor leva `pedido.html#<código>` (sem login, 90 dias; recusa pedido cancelado). O PDF é gravado em `data/suprimentos/pclinks/` ao clicar em WhatsApp, e-mail, copiar, registrar ou baixar; `pc_abrir` é pública de propósito. Pendente: texto de observação da NF por município (a gestora vai enviar). Manual do Assistente já cita o link do pedido (09/12).
 - **Tema (1.4.0):** botão Tema no topo abre modal Automático/Claro/Escuro (padrão do AILA); salvo em `localStorage.compras_tema` e aplicado antes da pintura. As páginas do fornecedor não têm o seletor.
 - **Trava da nota fiscal (1.5.0, 08/12):** a unidade não digita mais o número. Só PDF com assinatura gov.br íntegra (arquivo não alterado depois de assinado), com texto (escaneada não passa), CNPJ emitente igual ao do fornecedor e soma das notas até o total do pedido de compra dele; várias notas por fornecedor. Nota barrada fica guardada e não conta; assistente/gestão libera com justificativa. Conferido no navegador (não consulta o ITI nem a cadeia do certificado, nem a autenticidade na SEFAZ). Listas de recebimento liberadas antes da 1.5.0 não têm CNPJ/total: só valem assinatura e texto. Pendente: conferir contrato/faturamento quando chegarem os textos por município.
 - **Decidido (08/12):** a prestação de contas fica OK com uma nota aceita por fornecedor, mesmo que a soma fique abaixo do pedido de compra. Não criar essa trava. Fluxo completo testado em produção no mesmo dia, sem erro (a aceitação de nota assinada só no ambiente simulado).
-- **Conferência por perguntas (1.6.0, 08/12, pedido da gestora por áudio):** cada item é "Chegou tudo certo" ou "Faltou ou veio com problema". Quem aceita menos marca "está bom assim" (`ok="S"`, não gera nada, não é divergência); só "Preciso do que faltou" (`ok="N"`) gera a nova solicitação; "ainda vai chegar" deixa o item em aberto. A leitura automática dos itens da nota foi proposta e **não** foi feita. Manual do Solicitante ainda descreve a tabela antiga. Em aberto: item com "Preciso do que faltou" impede Concluir o pedido original (perguntar à gestora); se a unidade gerar o pedido do que faltou e depois aceitar, o pedido gerado continua (o Setor cancela).
-- **Prazo interno (1.1.0):** Mensal, Quinzenal e Semanal = 7 dias úteis (4 cotação + 3 entrega); pedidos antigos mantêm o prazo gravado. O link do fornecedor segue em 3 dias úteis. Manual do Solicitante: HTML atualizado, **Word/PDF ainda não**.
+- **Conferência por perguntas (1.6.0, 08/12, pedido da gestora por áudio):** cada item é "Chegou tudo certo" ou "Faltou ou veio com problema". Quem aceita menos marca "está bom assim" (`ok="S"`, não gera nada, não é divergência); só "Preciso do que faltou" (`ok="N"`) gera a nova solicitação; "ainda vai chegar" deixa o item em aberto. A leitura automática dos itens da nota foi proposta e **não** foi feita. Manual do Solicitante já descreve as perguntas (09/12). Em aberto: item com "Preciso do que faltou" impede Concluir o pedido original (perguntar à gestora); se a unidade gerar o pedido do que faltou e depois aceitar, o pedido gerado continua (o Setor cancela).
+- **Prazo interno (1.1.0):** Mensal, Quinzenal e Semanal = 7 dias úteis (4 cotação + 3 entrega); pedidos antigos mantêm o prazo gravado. O link do fornecedor segue em 3 dias úteis. Manuais do Solicitante e do Assistente atualizados em HTML, PDF e Word em 09/12.
 - **Pendências:** nova exportação de dados no dia da virada (importar `banco-completo.json` exige mapear os ids antigos para os novos usuários); anexos continuam em base64 dentro do banco (migrar para Storage se o volume crescer); leitura com IA exigiria função no servidor + chave da API.
 
 ---
