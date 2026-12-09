@@ -439,7 +439,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.6.1</b> · atualizada em 08/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.6.2</b> · atualizada em 09/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -736,7 +736,7 @@ $("#form").addEventListener("submit", async e=>{
       { const a=andamento[editingId]; // pedido devolvido e corrigido volta para "Recebida" (não há mais troca manual de situação)
         if(a && a.status==="devolvida"){
           const d={...a, status:"recebida", ultimaNota:"", em:now, uid:myId, historico:[...(a.historico||[]), {status:"recebida", nota:"Correção reenviada pelo solicitante.", em:now, por:myId, porNome:body.nome}].slice(-60)};
-          await db.doc(`status/${myId}/lista/${editingId}`).set(d); await db.doc("data/suprimentos/andamento/"+editingId).set(d); } }
+          await db.doc("data/suprimentos/andamento/"+editingId).set(d); await db.doc(`status/${myId}/lista/${editingId}`).set(d); } }
       showMsg("ok", `Correção da solicitação <span class="mono">${esc(old.protocolo)}</span> reenviada ao setor de Suprimentos.`);
     } else {
       const d=new Date(), pad=n=>String(n).padStart(2,"0");
@@ -1353,7 +1353,14 @@ $("#fSalvar").onclick=async()=>{
 // ---------- fornecedor impedido (Regulamento, Art. 5º) ----------
 const MOTIVOS_IMPED=["Demonstrou falha ou má qualidade na prestação do serviço (contrato anterior)","Incapacidade técnica devidamente comprovada","Em período de suspensão temporária de participação em licitação / impedimento de contratar com a Administração Pública","Declarado inidôneo para licitar ou contratar com a Administração Pública"];
 let impUI=null;
-async function gravarForn(f, extra){ const {id, ...resto}=f; await db.doc("data/suprimentos/fornecedores/"+f.id).set({...resto, ...extra}); }
+// Relê o documento antes de gravar, para não apagar o que outra pessoa gravou depois que esta tela carregou.
+// `extra` é um objeto ou uma função (documento atual) => objeto, para o que depende do conteúdo atual (histórico).
+async function gravarForn(f, extra){
+  const ref=db.doc("data/suprimentos/fornecedores/"+f.id); let base;
+  try{ const d=await ref.get(); base=d.exists?d.data():null; }catch(e){ base=null; }
+  if(!base){ const {id, ...resto}=f; base=resto; }
+  const patch=typeof extra==="function"?extra(base):extra;
+  await ref.set({...base, ...patch}); return patch; }
 function renderImp(){
   const el=$("#impPanel"); if(!el) return; const f=impUI&&fornecedores.find(x=>x.id===impUI.fid);
   if(!f){ el.hidden=true; el.innerHTML=""; return; } el.hidden=false;
@@ -1373,8 +1380,8 @@ function renderImp(){
     if(rel.length<30){ $("#impRel").classList.add("invalid"); $("#impMsg").textContent="Escreva o relatório fundamentado (mínimo 30 caracteres)."; return; }
     s.disabled=true; try{ await gravarForn(f,{impedimento:{motivo:mot, relatorio:rel, em:new Date().toISOString(), porNome:meuNome||""}}); impUI=null; renderImp(); toast(`${f.nome} marcado como impedido`); }catch(e){ s.disabled=false; $("#impMsg").textContent="Não foi possível salvar."; } };
   const r=$("#impRemover"); if(r) r.onclick=async()=>{ if(r.dataset.ok!=="1"){ r.dataset.ok="1"; r.textContent="Confirmar: retirar impedimento"; return; }
-    const hist=[...(f.impedimentosAnteriores||[]), {...I, retiradoEm:new Date().toISOString(), retiradoPor:meuNome||""}].slice(-10);
-    try{ await gravarForn(f,{impedimento:null, impedimentosAnteriores:hist}); impUI=null; renderImp(); toast("Impedimento retirado"); }catch(e){ toast("Não foi possível salvar"); } };
+    const retEm=new Date().toISOString();
+    try{ await gravarForn(f,a=>({impedimento:null, impedimentosAnteriores:[...(a.impedimentosAnteriores||[]), {...(a.impedimento||I), retiradoEm:retEm, retiradoPor:meuNome||""}].slice(-10)})); impUI=null; renderImp(); toast("Impedimento retirado"); }catch(e){ toast("Não foi possível salvar"); } };
 }
 // ---------- fornecedor exclusivo: carta de exclusividade válida por 6 meses (Art. 15 e 16) ----------
 const exclusivoAte = f => { const e=f&&f.exclusividade; if(!e||!e.emissao) return ""; const d=new Date(e.emissao+"T12:00:00"); d.setMonth(d.getMonth()+6); return d.toISOString().slice(0,10); };
@@ -2014,11 +2021,10 @@ function liberacaoImpedida(f){ const cs=Object.values((f&&f.certidoes)||{});
 function liberacaoAtiva(f){ const L=f&&f.liberacao; return L && !excecoesOff && hojeISO()<=L.ate && !liberacaoImpedida(f) ? L : null; }
 async function liberarFornecedor(f, motivo){
   const L={ate:fimDoMes(), motivo, pendencias:certResumo(f).probl.map(x=>`${x.t.curto}: ${x.s.txt}`).join(" · "), em:new Date().toISOString(), porNome:meuNome||"", porId:myId||null};
-  const hist=[...(f.liberacoesAnteriores||[]), ...(f.liberacao?[f.liberacao]:[])].slice(-24);
-  await gravarForn(f,{liberacao:L, liberacoesAnteriores:hist}); f.liberacao=L; f.liberacoesAnteriores=hist; }
+  const r=await gravarForn(f,a=>({liberacao:L, liberacoesAnteriores:[...(a.liberacoesAnteriores||[]), ...(a.liberacao?[a.liberacao]:[])].slice(-24)})); f.liberacao=L; f.liberacoesAnteriores=r.liberacoesAnteriores; }
 async function retirarLiberacao(f){
-  const hist=[...(f.liberacoesAnteriores||[]), {...f.liberacao, retiradaEm:new Date().toISOString(), retiradaPor:meuNome||""}].slice(-24);
-  await gravarForn(f,{liberacao:null, liberacoesAnteriores:hist}); f.liberacao=null; f.liberacoesAnteriores=hist; }
+  const retEm=new Date().toISOString();
+  const r=await gravarForn(f,a=>({liberacao:null, liberacoesAnteriores:[...(a.liberacoesAnteriores||[]), {...(a.liberacao||f.liberacao), retiradaEm:retEm, retiradaPor:meuNome||""}].slice(-24)})); f.liberacao=null; f.liberacoesAnteriores=r.liberacoesAnteriores; }
 const redesenharLiberacao=()=>{ renderForn(); if(mapaAberto) renderMapa(); else if(openId) renderDrawer(); };
 const botaoRetirar=f=>`<button type="button" class="btn ghost sm" data-libret="${esc(f.id)}">${libUI.retirar===f.id?"Confirmar: retirar liberação":"Retirar liberação"}</button>`;
 function ligarRetirar(raiz){ raiz.querySelectorAll("[data-libret]").forEach(b=>b.onclick=async()=>{ const f=fornecedores.find(x=>x.id===b.dataset.libret); if(!f||!f.liberacao) return;
