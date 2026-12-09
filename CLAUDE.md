@@ -66,7 +66,7 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.6.2.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.7.1.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Prazo do link conta da seleção; "Copiar mensagem" não renova; nunca encurtar prazo já dado.
@@ -101,6 +101,9 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 - Fontes HTML em `docs/manuais/fonte/`. `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). `python docs/manuais/fonte/gerar_docx.py` gera os três em Word (precisa `pip install python-docx`) e **sobrescreve edições feitas à mão no Word**.
 - Contatos dos assistentes vêm de `dados/contatos-assistentes.csv` (dados pessoais): **o PDF e o Word do fornecedor ficam em `docs/manuais/`, no `.gitignore`, nunca versionar.**
 - Atualizar os manuais quando o fluxo mudar. Eles não citam exigência de e-mail institucional (pedido do usuário).
+
+### Backup (1.7.0, 09/12)
+Aba Equipe (só donas): botão **Baixar cópia dos dados** (`db.exportar` no adaptador) gera `backup-compras-isv-AAAA-MM-DD.json` com todos os documentos e a lista de perfis; grava `config/backup` (data, quem, total) e avisa em vermelho se passar de 7 dias. **Conferir um arquivo de backup** compara o arquivo com o banco (somente leitura). Restauração: `scripts/restaurar-backup.py arquivo.json` (padrão: só confere; `--aplicar` grava por upsert, nunca apaga; precisa da chave service_role em `SUPABASE_SERVICE_KEY`, nunca em arquivo). A restauração real no Supabase não foi executada, só contra servidor simulado. Os arquivos `backup-compras-*.json` estão no `.gitignore` (LGPD). O script do adaptador leva `?v=` na tag: **trocar o número a cada mudança em `js/supabase-adapter.js`**, senão o navegador usa a cópia antiga.
 
 ### Alertas operacionais
 - Supabase gratuito: sem backup diário e pausa após 7 dias parado. Limite de e-mails de login: 100/h; verificações de link: 30 a cada 5 min por rede. Banco gratuito: 500 MB; anexos em base64 no banco (1 a 3 MB por pedido, estimado).
@@ -144,7 +147,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.6.2 em 2026-12-09).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.7.1 em 2026-12-09).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 
