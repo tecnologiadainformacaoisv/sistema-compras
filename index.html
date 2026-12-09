@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.7.1</b> · atualizada em 09/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.7.2</b> · atualizada em 09/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -909,7 +909,7 @@ function filtered(){
 
 // ---------- drawer ----------
 function openDrawer(id){ openId=id; const p=pedidos.find(x=>x.id===id); if(p && canAdmin && db) abrirCotacoes(p); if(p && (andamento[p.id]||{}).recebimento) carregarNotas(p, true); renderDrawer(); }
-function closeDrawer(){ openId=null; $("#drawerRoot").innerHTML=""; }
+function closeDrawer(){ libUI.retirar=null; openId=null; $("#drawerRoot").innerHTML=""; }
 document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; if(mapaAberto) fecharMapa(); else if(openId) closeDrawer(); });
 function renderDrawer(){
   const p=pedidos.find(x=>x.id===openId); if(!p){ closeDrawer(); return; }
@@ -2645,9 +2645,11 @@ function desempatar(rs){
   if(ds.length){ const mn=Math.min(...ds), c=info.filter(x=>x.d===mn);
     if(c.length===1 && ds.length>1 && ds.some(d=>d!==mn)) return {rid:c[0].r.id, motivo:`Empate no preço: menor prazo de entrega (${c[0].r.prazoEntrega})`};
     if(c.length===1 && ds.length===1) return {rid:c[0].r.id, motivo:`Empate no preço: único com prazo de entrega informado (${c[0].r.prazoEntrega})`}; }
-  const fs=info.map(x=>x.f), mf=Math.min(...fs), cf=info.filter(x=>x.f===mf);
+  // o frete só desempata entre os que empataram também no prazo (os que informaram o menor prazo); sem prazo informado, entre todos
+  const mn2=ds.length?Math.min(...ds):null, cand=ds.length?info.filter(x=>x.d===mn2):info;
+  const fs=cand.map(x=>x.f), mf=Math.min(...fs), cf=cand.filter(x=>x.f===mf);
   if(cf.length===1) return {rid:cf[0].r.id, motivo:`Empate no preço: frete incluso (${cf[0].r.frete||"CIF"})`};
-  return {rid:rs[0].id, motivo:""};
+  return {rid:cf[0].r.id, motivo:""};
 }
 function analiseCot(p){
   const itens=p.itens||[], R=cot.respostas, N=itens.length;
@@ -2711,7 +2713,7 @@ function blocoMapaResumo(p){
 
 // ---- overlay do mapa ----
 function abrirMapa(p, novo){ mapaAberto=true; if(novo) novaResposta(p); renderMapa(); }
-function fecharMapa(){ if(cotCtl){ try{cotCtl.abort();}catch(e){} } mapaAberto=false; cotEdit=null; $("#mapaRoot").innerHTML=""; if(openId) renderDrawer(); }
+function fecharMapa(){ if(cotCtl){ try{cotCtl.abort();}catch(e){} } mapaAberto=false; cotEdit=null; libUI.retirar=null; $("#mapaRoot").innerHTML=""; if(openId) renderDrawer(); }
 function novaResposta(p){ const N=(p.itens||[]).length; cotEdit={itensBase:chaveItens(p.itens), rid:null, fid:"", fornecedor:"", origem:"manual", arquivoNome:"", precos:Array(N).fill(null), marcas:Array(N).fill(""), obsItens:Array(N).fill(""), prazoEntrega:"", validade:"", pagamento:"", frete:"", obs:"", aviso:null, lendo:false}; }
 // itens mudaram: aproveita só os preços de itens idênticos (produto, unidade e quantidade) e exige proposta nova
 // cada item antigo serve a um item novo só; entre iguais, primeiro o de mesma observação
@@ -2721,7 +2723,7 @@ function realinharResposta(r, p){ const antes=r.itensCotados||[], itens=p.itens|
   return {...r, precos:de(r.precos,null), marcas:de(r.marcas,""), obsItens:de(r.obsItens,""), anexo:null}; }
 function editarResposta(r, p){ const mudou=itensMudaram(r,p); if(mudou) r=realinharResposta(r,p);
   const N=(p.itens||[]).length; const pad=(a,f)=>{ const x=(a||[]).slice(0,N); while(x.length<N) x.push(f); return x; };
-  cotEdit={itensBase:chaveItens(p.itens), rid:r.id, fid:r.fid||"", fornecedor:r.fornecedor||"", origem:r.origem||"manual", arquivoNome:r.arquivoNome||"", precos:pad(r.precos,null), marcas:pad(r.marcas,""), obsItens:pad(r.obsItens,""), prazoEntrega:r.prazoEntrega||"", validade:r.validade||"", pagamento:r.pagamento||"", frete:r.frete||"", obs:r.obs||"", cotadoEm:r.cotadoEm||r.em||"", origemPedido:r.origemPedido||"", anexo:r.anexo||null, anexoNovo:null, anexoRm:false, aviso:mudou?{tipo:"err", html:"<b>Os itens do pedido mudaram depois desta resposta.</b> Só foram mantidos os preços de itens iguais. Confira todos com o fornecedor e anexe a proposta nova."}:null, lendo:false}; }
+  cotEdit={itensBase:chaveItens(p.itens), rid:r.id, fid:r.fid||"", fornecedor:r.fornecedor||"", origem:r.origem||"manual", arquivoNome:r.arquivoNome||"", precos:pad(r.precos,null), marcas:pad(r.marcas,""), obsItens:pad(r.obsItens,""), prazoEntrega:r.prazoEntrega||"", validade:r.validade||"", pagamento:r.pagamento||"", frete:r.frete||"", obs:r.obs||"", cotadoEm:r.cotadoEm||r.em||"", origemPedido:r.origemPedido||"", anexo:r.anexo||null, anexoNovo:null, anexoRm:false, aviso:mudou?{tipo:"err", html:(r.precos||[]).some(v=>v!=null)?"<b>Os itens do pedido mudaram depois desta resposta.</b> Só foram mantidos os preços de itens iguais. Confira todos com o fornecedor e anexe a proposta nova.":"<b>Os itens do pedido mudaram depois desta resposta.</b> Nenhum preço pôde ser mantido (a resposta não registra quais itens foram cotados ou nenhum item é igual). Digite os preços de novo com o fornecedor e anexe a proposta nova."}:null, lendo:false}; }
 
 function renderMapa(){
   const root=$("#mapaRoot"); const p=pedidos.find(x=>x.id===cot.pid);
@@ -3717,7 +3719,7 @@ resetForm();
   }
 
   db.doc("config/backup").onSnapshot(d=>{ backupInfo=d.exists?d.data():null; backupMostrarUltimo(); }, ()=>{});
-  db.doc("config/excecoes").onSnapshot(d=>{ excecoesOff=!!(d.exists&&d.data().desativadas); redesenharLiberacao(); }, ()=>{});
+  db.doc("config/excecoes").onSnapshot(d=>{ const novo=!!(d.exists&&d.data().desativadas); if(novo===excecoesOff) return; excecoesOff=novo; redesenharLiberacao(); }, ()=>{});
   db.doc("config/tetos").onSnapshot(d=>{ tetos=d.exists?(d.data().itens||[]):[]; atualizarSaldoViews(); }, ()=>{});
   // equipe definida pela dona da página
   db.doc("config/equipe").onSnapshot(d=>{
