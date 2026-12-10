@@ -63,11 +63,11 @@ Este projeto faz parte da pasta `Desenvolvimento/`, que reúne os sistemas do
 
 ---
 
-## Retomar daqui (atualizado em 2026-12-09, fim do dia)
+## Retomar daqui (atualizado em 2026-12-10)
 
 O estado atual, as pendências por prioridade e as armadilhas ficam em `docs/sessao.md` (acima). Aqui ficam só as regras e os achados que duram mais que uma sessão.
 
-**Produção: 1.7.3.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
+**Produção: 1.8.0.** Ciclo de trabalho: publicar → usuário manda à gestora → ela testa → o retorno é repassado → corrigir. Subir direto após testar (sem perguntar) e atualizar versão/data no rodapé.
 
 ### Achados técnicos em aberto (revisões de 30/11 e 01/12)
 - 🟡 Prazo do link conta da seleção; "Copiar mensagem" não renova; nunca encurtar prazo já dado.
@@ -97,6 +97,13 @@ Libera o pedido de compra com certidão negativa vencida ou de mês anterior (as
 - Contatos no manual: nome, e-mail e telefone de cada assistente; o e-mail geral do instituto é o do rodapé do timbrado e o Setor de Compras é compras@. O manual traz os três.
 - Timbrado novo: `docs/manuais/fonte/timbrado.png`. O rodapé dele traz o e-mail geral do instituto, diferente do compras@ citado no texto.
 - Nome do sistema: **Compras - ISV** (a pedido; o antigo saiu).
+
+### Decisões da gestora (10/12, aplicadas na 1.8.0)
+- Quadro: mantém **Em análise** (o pedido entra nela quando o assistente o abre pela primeira vez); **Aprovada** saiu (registro antigo "aprovada" vale como Em análise). Incorreto é devolvido; ok segue para cotação.
+- Emergencial: 2 dias no quadro. Mínimo de **3 fornecedores**: trava, com exceção justificada (motivo gravado em `cotacoes/{pedido}.motivoMinimo`).
+- "Lançar à mão" sem PDF: continua como está. Virada do mês das certidões: ela respondeu "não" sem explicar; regra mantida, perguntar de novo.
+- "Preciso do que faltou" **não** impede Concluir. Solicitante fala com o e-mail do assistente que está cotando (manual atualizado).
+- Observação da NF por município: ela mandou contrato e endereço de entrega de Orós (UBS, CAPS, Hospital) e Lavras (Hospital, UBS); faltam ISV (sede), CAPS de Lavras e o contrato do Hospital de Lavras. Texto no histórico da conversa de 10/12; ainda não aplicado.
 
 ### Manuais
 - Fontes HTML em `docs/manuais/fonte/`. `python docs/manuais/fonte/gerar.py` gera os três PDFs no timbrado (Chrome headless). `python docs/manuais/fonte/gerar_docx.py` gera os três em Word (precisa `pip install python-docx`) e **sobrescreve edições feitas à mão no Word**.
@@ -148,7 +155,7 @@ Harness: cópia do `index.html` com stub de banco em memória (scratchpad da ses
 
 ## Padrões de desenvolvimento
 
-- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.7.3 em 2026-12-09).
+- Versionamento: **Semantic Versioning**; 1.0.0 desde 01/12/2026 (uso real). A versão aparece no rodapé da página (`<footer id="versao">` no `index.html`): **atualizar versão e data a cada subida** (1.8.0 em 2026-12-10).
 - Commits no padrão **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 - **LGPD:** `dados/` tem nomes, CNPJs, certidões e notas fiscais reais. Nunca versionar nem publicar. O repositório no GitHub é público.
 

@@ -28,7 +28,7 @@
   <tr><td><b>Prestação de contas do pedido OK</b></td><td>Sozinha: itens conferidos e notas de todos os fornecedores anexadas.</td></tr>
   <tr><td><b>Devolvida</b> ou <b>Cancelada</b></td><td>Só estas você marca à mão, em <b>Devolver ou cancelar</b>.</td></tr>
 </table>
-<p>As colunas “Em análise” e “Aprovada” aparecem no quadro, mas hoje o sistema não coloca pedidos nelas.</p>
+<p><b>Em análise:</b> o pedido passa para esta coluna sozinho quando você o abre pela primeira vez. Se estiver incorreto, devolva; se estiver certo, siga para a cotação (ele vai para <b>Em cotação</b> ao registrar o primeiro envio a um fornecedor).</p>
 
 <h2>3. Painel de Suprimentos</h2>
 <ul>
@@ -116,6 +116,7 @@
   <li>No empate, o desempate automático considera o menor prazo de entrega e o frete incluso (CIF).</li>
   <li>Acima do menor preço, escolha o motivo ou escreva em <b>Outro motivo</b> (ex.: fornecedor sem estoque ou que não vai atender). Não é obrigatório, mas é recomendado.</li>
   <li><b>Dividir quantidade</b>: quando um fornecedor não tem tudo, informe quanto vem de cada um.</li>
+  <li>São necessárias, no mínimo, <b>3 cotações</b> com preço. Com menos, o sistema pede o <b>motivo</b> (campo vermelho no mapa) antes de salvar a escolha.</li>
   <li>Clique em <b>Salvar escolha dos vencedores</b>. Baixe o mapa em <b>Excel</b> ou <b>PDF</b>.</li>
 </ul>
 <h3>7.3 Teto mensal</h3>
@@ -136,7 +137,7 @@
   <li>No mapa, clique em <b>Liberar lista de recebimento para a unidade</b>. A unidade vê os produtos por fornecedor, sem preços. Se a escolha mudar, atualize a lista.</li>
   <li>A unidade confere item por item e anexa as notas fiscais (PDF assinado no gov.br; o sistema confere assinatura, CNPJ e valor, e você pode liberar uma nota barrada com justificativa). Acompanhe no próprio pedido.</li>
   <li>Quando falta quantidade, a unidade escolhe o que fazer. Só se ela marcar <b>Preciso do que faltou</b> o sistema gera sozinho uma nova solicitação com a quantidade faltante. <b>Está bom assim</b> não gera nada.</li>
-  <li>Clique em <b>Concluir</b>. O botão só libera quando a unidade conferiu a entrega <b>sem divergência</b>.</li>
+  <li>Clique em <b>Concluir</b>. O botão só libera quando a unidade conferiu todos os itens e não há divergência de quantidade pendente. Item marcado <b>Preciso do que faltou</b> não impede: o pedido novo segue por conta própria.</li>
 </ol>
 <h3>Processo completo</h3>
 <p>No pedido, <b>Baixar processo completo (PDF)</b> reúne solicitação, mapa, homologação, pedidos de compra, regularidade dos fornecedores, recebimento, histórico e anexos.</p>

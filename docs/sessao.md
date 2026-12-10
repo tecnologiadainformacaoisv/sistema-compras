@@ -1,11 +1,13 @@
-# Última sessão (registrada em 09/12/2026, fim do dia)
+# Última sessão (registrada em 10/12/2026; detalhes do dia 09/12 abaixo)
 
 > Gerado pelo comando `/registrar`. Sobrescrito a cada registro; o histórico fica no Git. Sem dados pessoais (o repositório é público): nomes, e-mails e telefones ficam na memória local.
 
 ## Estado agora
 - **Produção: versão 1.7.3** (09/12/2026) em `https://compras.institutosaovicente.com.br/`, conferida no site.
-- Branch `master`, tudo enviado ao GitHub. Último commit de código: `1b1f321 fix: revisao do dia: ... (1.7.3)`. Nada por enviar. Este arquivo e o ajuste no `CLAUDE.md` ficam **sem commit** até o `/encerrar`.
-- Banco: **não verificado hoje**. O conector do Supabase respondeu "sem permissão" (voltou à conta pessoal). Último dado conhecido (03/12): 13 MB, 6 documentos, 4 usuários. Na conta de dona, o backup de hoje leu 60 documentos (3,0 MB).
+- Branch `master`. Último commit de código: `1b1f321 (1.7.3)`. **O commit `93471e6` (registro de 09/12) não foi enviado ao GitHub** (o `/bom` de 10/12 mostrou 1 commit à frente). Este arquivo e o ajuste no `CLAUDE.md` ficam sem commit até o `/encerrar`.
+- **Banco verificado em 10/12** (conector trocado para a conta do Compras, só leitura): projeto ativo e saudável; **16 MB** de 500 MB; **61 documentos** (3 MB de dados); **9 perfis**; 15 convites; última gravação em 10/12 às 12:48 (horário local). Maiores coleções: certidões (15 docs, 1,5 MB) e cotações (12, 1 MB). `certrecebidas` ainda não existe (nenhum fornecedor mandou certidão pelo link). O backup de 09/12 leu 60 e o banco tem 61: a diferença é o uso do dia, sem sinal de coleção ilegível. Uma cópia nova ainda precisa ser baixada para fechar a comparação.
+- Alertas de segurança do Supabase em 10/12: nenhum novo nem 🔴. Funções `cot_*` e `pc_abrir` públicas de propósito; `nivel_num`, `definir_meu_nome`, `perfis_fora_da_lista` e `pode_acessar` executáveis por logados (esperado, não revisadas uma a uma); `convites` com RLS e sem política (intencional); senha vazada desligada (login sem senha). Tráfego de saída não é visível pelo conector: o usuário olha em Settings > Usage.
+- Gestora: ainda sem resposta às 8 perguntas até a manhã de 10/12.
 
 ## Feito nesta sessão (09/12)
 - **1.6.2** (`index.html`): `gravarForn` relê o fornecedor antes de gravar, e os históricos de impedimento e liberação são montados sobre o documento atual (não apaga mais certidão ou impedimento gravado por outra pessoa com a tela desatualizada). Reenvio de correção grava `andamento` antes de `status/`. A releitura não é atômica: duas gravações no mesmo milissegundo ainda podem se sobrepor.
@@ -26,7 +28,8 @@
 
 ## Pendências (por prioridade)
 1. **Aguardam a gestora** (perguntas enviadas em 09/12, sem resposta): (1) colunas "Em análise" e "Aprovada" (tirar ou voltar a marcar); (2) prazo do emergencial (2 dias no quadro x 3 do link); (3) mínimo de 3 fornecedores (avisar, travar ou travar com exceção); (4) "Lançar à mão" nas 5 certidões sem PDF libera o pedido de compra; (5) virada do mês das certidões; (6) item com "Preciso do que faltou" impede Concluir o original?; (7) texto da observação da nota fiscal por município (destrava a conferência de contrato e faturamento); (8) e-mail geral do timbrado ou compras@ nos manuais. Sugestões já dadas: 1A tirar, 2A manter, 3A só avisar, 4A exigir PDF, 6A pode concluir. Ao receber: aplicar no `index.html`, subir como versão nova e atualizar os manuais.
-2. **Conector do Supabase** (usuário troca a conta quando puder): conferir tamanho, última gravação, usuários, alertas de segurança e Settings > Usage (tráfego).
+2. **Conector do Supabase: feito em 10/12** (ver Estado). Resta: o usuário conferir Settings > Usage (tráfego) e eu baixar/comparar uma cópia nova se ele pedir. Se o conector voltar à conta pessoal, repetir o `get_project`.
+2b. **Enviar o commit `93471e6`** (`git push` com a troca de conta do `gh`, ver Armadilhas); depende do pedido do usuário.
 3. **Backup:** criar o hábito semanal (donas) e decidir o teste de restauração real num projeto Supabase vazio (pode ter custo; só com OK).
 4. 🟡 Itens corrigidos depois de pedido de compra, exceção de teto ou lista de recebimento: registros antigos seguem valendo. Precisa de decisão do usuário (invalidar, avisar ou deixar).
 5. 🟡 Prazo do link do fornecedor: conta da seleção, "Copiar mensagem" não renova, nunca encurtar prazo já dado. Precisa de decisão.
@@ -56,6 +59,6 @@
 
 ## Como retomar
 1. Ver se a gestora respondeu às 8 perguntas; aplicar as decisões, subir como 1.7.3 (ou 1.8.0 se mudar regra) e atualizar os manuais.
-2. Se o usuário trocou a conta do conector: conferir o banco (tamanho, usuários, alertas) e o tráfego.
-3. Se o conector voltar: comparar a contagem exata de documentos do banco com a do backup (o backup pode sair parcial, sem aviso, se alguma coleção não for legível para a dona) e conferir se `certrecebidas` e `pclinks` aparecem no arquivo.
+2. Enviar o commit `93471e6` se o usuário pedir; fazer os dois itens pequenos (`libUI` e teste do `desempatar`) se a gestora ainda não respondeu.
+3. Se o usuário quiser fechar a conferência: baixar cópia nova e comparar com os 61+ documentos do banco (o backup pode sair parcial, sem aviso, se alguma coleção não for legível para a dona); `pclinks` deve aparecer no arquivo e `certrecebidas` só depois do primeiro envio de certidão.
 4. Perguntar se baixou a primeira cópia de segurança para pasta protegida e se quer o teste de restauração em projeto vazio.

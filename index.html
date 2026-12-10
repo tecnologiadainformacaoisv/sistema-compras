@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.7.3</b> · atualizada em 09/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.8.0</b> · atualizada em 10/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -484,7 +484,7 @@ const STATUS = {
   recebida:{l:"Recebida"}, analise:{l:"Em análise"}, devolvida:{l:"Devolvida para correção"}, aprovada:{l:"Aprovada"},
   cotacao:{l:"Em cotação"}, comprada:{l:"Comprada"}, pendencia:{l:"Recebido com pendência de item"}, entregue:{l:"Prestação de contas do pedido OK"}, cancelada:{l:"Cancelada"}
 };
-const ORDER = ["recebida","analise","devolvida","aprovada","cotacao","comprada","pendencia","entregue","cancelada"];
+const ORDER = ["recebida","analise","devolvida","cotacao","comprada","pendencia","entregue","cancelada"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -763,11 +763,11 @@ $("#form").addEventListener("submit", async e=>{
 // ---------- anexos ----------
 
 // ---------- data helpers ----------
-function statusOf(p){ const a=andamento[p.id]; return a && a.status ? a.status : "recebida"; }
+function statusOf(p){ const a=andamento[p.id]; const s=a && a.status ? a.status : "recebida"; return s==="aprovada"?"analise":s; } // "Aprovada" saiu do quadro (gestora, 10/12): registro antigo vale como "Em análise"
 function corrigida(p){ const a=andamento[p.id]; return !!p.reenviadoEm && ["recebida","devolvida"].includes(statusOf(p)) && (!a || !a.em || p.reenviadoEm>=a.em); }
 function atrasado(p){ return p.prazoEm && !FECHADOS.includes(statusOf(p)) && statusOf(p)!=="devolvida" && new Date(p.prazoEm) < new Date(); }
 function prazoCell(p){ if(!p.prazoEm) return '<span class="hint">Sem prioridade</span>'; return `${new Date(p.prazoEm).toLocaleDateString("pt-BR")}${atrasado(p)?'<br><span class="urg">Atrasado</span>':''}`; }
-const TRILHA=["recebida","analise","aprovada","cotacao","comprada","entregue"];
+const TRILHA=["recebida","analise","cotacao","comprada","entregue"];
 function trilha(p){
   const s=statusOf(p);
   if(s==="cancelada") return `<div class="notice err"><b>Solicitação cancelada.</b></div>`;
@@ -793,7 +793,7 @@ function bindOpen(root){ root.querySelectorAll("[data-open]").forEach(tr=>{ tr.o
 
 // ---------- painel em quadro (colunas por situação) ----------
 let viewMode="quadro"; try{ viewMode=localStorage.getItem("isv-painel-vista")||"quadro"; }catch(e){}
-const COLUNAS=[{id:"recebida",l:"Recebida",cor:"#1F5FBF"},{id:"analise",l:"Em análise",cor:"#B26A00"},{id:"aprovada",l:"Aprovada",cor:"#2E7D3A"},{id:"cotacao",l:"Em cotação",cor:"#7A4CC2"},{id:"comprada",l:"Comprada",cor:"#002060"},{id:"pendencia",l:"Recebido com pendência de item",cor:"#C2410C"},{id:"entregue",l:"Prestação de contas do pedido OK",cor:"#1E6B2E"},{id:"devcan",l:"Devolvida / Cancelada",cor:"#B3261E"}];
+const COLUNAS=[{id:"recebida",l:"Recebida",cor:"#1F5FBF"},{id:"analise",l:"Em análise",cor:"#B26A00"},{id:"cotacao",l:"Em cotação",cor:"#7A4CC2"},{id:"comprada",l:"Comprada",cor:"#002060"},{id:"pendencia",l:"Recebido com pendência de item",cor:"#C2410C"},{id:"entregue",l:"Prestação de contas do pedido OK",cor:"#1E6B2E"},{id:"devcan",l:"Devolvida / Cancelada",cor:"#B3261E"}];
 const colDe = s => (s==="devolvida"||s==="cancelada") ? "devcan" : s;
 const iniciais = n => { const t=String(n||"").trim().split(/\s+/).filter(Boolean); return t.length? (t[0][0]+(t.length>1?t[t.length-1][0]:"")).toUpperCase() : "—"; };
 function prazoChip(p){
@@ -868,7 +868,7 @@ function render(){
       <button class="sum" data-s="atraso" aria-pressed="${statusFilter==="atraso"}"><small>Fora do prazo</small><b style="color:var(--bad)">${pedidos.filter(atrasado).length}</b></button>
       <button class="sum" data-s="homolog" aria-pressed="${statusFilter==="homolog"}"><small>Mapa aguardando homologação</small><b style="color:var(--warn)">${pedidos.filter(p=>(homolog[p.id]||{}).status==="pendente" && !homologDeOutrosItens(homolog[p.id],p)).length}</b></button>
       <button class="sum" data-s="diverg" aria-pressed="${statusFilter==="diverg"}"><small>Divergência no recebimento</small><b style="color:var(--bad)">${pedidos.filter(p=>(resumoConf(p)||{}).div).length}</b></button>`+
-      ["recebida","analise","devolvida","aprovada","cotacao","comprada","pendencia","entregue"].map(s=>`<button class="sum" data-s="${s}" aria-pressed="${statusFilter===s}"><small>${STATUS[s].l}</small><b>${counts[s]}</b></button>`).join("");
+      ["recebida","analise","devolvida","cotacao","comprada","pendencia","entregue"].map(s=>`<button class="sum" data-s="${s}" aria-pressed="${statusFilter===s}"><small>${STATUS[s].l}</small><b>${counts[s]}</b></button>`).join("");
     $("#summary").querySelectorAll(".sum").forEach(b=>b.onclick=()=>{ statusFilter = statusFilter===b.dataset.s ? "" : b.dataset.s; render(); });
     fillSelect("#fMun", muns, "Todas"); fillSelect("#fCat", [...new Set(pedidos.map(p=>p.categoria))].sort(), "Todas"); fillSelect("#fTipo", TIPOS, "Todos");
     { const el=$("#fResp"), cur=el.value, rs=[...new Set(Object.values(andamento).map(a=>a.responsavel).filter(Boolean))].sort();
@@ -908,7 +908,7 @@ function filtered(){
 [["#vQuadro","quadro"],["#vLista","lista"]].forEach(([s,v])=>$(s).addEventListener("click",()=>{ viewMode=v; try{ localStorage.setItem("isv-painel-vista",v); }catch(e){} render(); }));
 
 // ---------- drawer ----------
-function openDrawer(id){ openId=id; const p=pedidos.find(x=>x.id===id); if(p && canAdmin && db) abrirCotacoes(p); if(p && (andamento[p.id]||{}).recebimento) carregarNotas(p, true); renderDrawer(); }
+function openDrawer(id){ openId=id; const p=pedidos.find(x=>x.id===id); if(p && canAdmin && db) abrirCotacoes(p); if(p && canAdmin && db) marcarEmAnalise(p); if(p && (andamento[p.id]||{}).recebimento) carregarNotas(p, true); renderDrawer(); }
 function closeDrawer(){ libUI.retirar=null; openId=null; $("#drawerRoot").innerHTML=""; }
 document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; if(mapaAberto) fecharMapa(); else if(openId) closeDrawer(); });
 function renderDrawer(){
@@ -983,11 +983,12 @@ function renderDrawer(){
 function bloqueioConcluir(p){
   if(!["comprada","pendencia","entregue"].includes(statusOf(p))) return "Disponível depois de marcada como comprada";
   const r=resumoConf(p); if(!r || !r.completo) return "Disponível depois que a unidade conferir a entrega";
-  return r.div ? "A conferência tem item com divergência: quando o restante chegar, a unidade atualiza a conferência" : ""; }
+  // "Preciso do que faltou" não trava: o pedido do que faltou segue sozinho (decisão da gestora, 10/12)
+  return r.divSemFalta ? "A conferência tem item com divergência: quando o restante chegar, a unidade atualiza a conferência" : ""; }
 function etapasProcesso(p, a, s){
   const H=homolog[p.id], rc=resumoConf(p), temNF=s==="entregue";
   const idx=TRILHA.indexOf(s);
-  const E=[["Solicitação recebida",true],["Em análise / aprovada",idx>=2||s==="comprada"],["Cotação e mapa",idx>=3||(cot&&cot.respostas&&cot.respostas.length>0&&idx>=0&&s!=="recebida"&&s!=="analise")],["Mapa homologado",!!(H&&H.status==="homologado"&&!homologDeOutrosItens(H,p))],["Comprada",["comprada","pendencia","entregue"].includes(s)],["Recebimento conferido",!!(rc&&rc.completo)],["Prestação de contas OK (nota fiscal)",temNF]];
+  const E=[["Solicitação recebida",true],["Em análise",idx>=1],["Cotação e mapa",idx>=2||(cot&&cot.respostas&&cot.respostas.length>0&&idx>=0&&s!=="recebida"&&s!=="analise")],["Mapa homologado",!!(H&&H.status==="homologado"&&!homologDeOutrosItens(H,p))],["Comprada",["comprada","pendencia","entregue"].includes(s)],["Recebimento conferido",!!(rc&&rc.completo)],["Prestação de contas OK (nota fiscal)",temNF]];
   const conc=a.concluidoEm, trava=bloqueioConcluir(p);
   return `<ul class="timeline">${E.map(([t,ok])=>`<li><div>${ok?"✅":"⬜"} ${esc(t)}</div></li>`).join("")}</ul>
     <div class="row">${conc?`<span class="pill s-entregue">Compra concluída em ${fmtData(conc)}${a.concluidoPorNome?" por "+esc(a.concluidoPorNome):""}</span>`:`<span class="hint">Concluir indica que a compra foi feita e entregue tudo certo, conforme solicitado.${trava?` <b>${esc(trava)}.</b>`:""}</span><span class="spacer"></span><button type="button" class="btn navy" id="concluirCompra"${trava?" disabled":""}>Concluir</button>`}</div>`;
@@ -1251,11 +1252,28 @@ async function baixarCotacaoSimples(p){
   try{ await downloads.save({filename:`Cotação ${p.protocolo} - ISV.xlsx`, data}); toast("Planilha de cotação baixada"); }
   catch(e){ if(e?.code!=="declined") toast("Não foi possível baixar a planilha de cotação"); }
 }
+// o assistente abriu o pedido recém-chegado: passa para "Em análise" (gestora, 10/12); só a primeira abertura muda
+const emAnaliseGravando=new Set();
+async function marcarEmAnalise(p){
+  if(statusOf(p)!=="recebida" || emAnaliseGravando.has(p.id)) return;
+  emAnaliseGravando.add(p.id);
+  try{
+    // relê o documento atual: outro assistente pode já ter avançado o pedido (tela de até 20 s atrás)
+    const d=await db.doc("data/suprimentos/andamento/"+p.id).get();
+    const a=d.exists?d.data():(andamento[p.id]||{}), now=new Date().toISOString();
+    if(a.status && a.status!=="recebida") return;
+    const historico=[...(a.historico||[]), {status:"analise", nota:"Pedido recebido e visualizado pelo Setor de Compras.", em:now, por:myId||null, porNome:meuNome}].slice(-60);
+    const doc={...a, status:"analise", em:now, historico, uid:p.uid, responsavel:a.responsavel||meuNome};
+    await db.doc(`status/${p.uid}/lista/${p.id}`).set(doc); await db.doc("data/suprimentos/andamento/"+p.id).set(doc);
+    andamento[p.id]=doc; if(openId===p.id) renderDrawer();
+  }catch(e){ console.warn("Não foi possível marcar como Em análise", e); }
+  finally{ emAnaliseGravando.delete(p.id); }
+}
 async function registrarEnvio(p,f,canal){
   { const l=linkDe(p.id,f.id); if(l) gravarLink({...l, itens:itensDoLink(p), expiraEm:prazoLink(p)}); }
   const a=andamento[p.id]||{}, now=new Date().toISOString();
   const envios=[...(a.envios||[]), {fornecedor:f.nome, fid:f.id, canal, em:now, porNome:meuNome}].slice(-40);
-  const s=statusOf(p), novo=["recebida","analise","aprovada"].includes(s)?"cotacao":s;
+  const s=statusOf(p), novo=["recebida","analise"].includes(s)?"cotacao":s;
   const jaAvisado=(a.historico||[]).some(h=>h.status==="cotacao" && /enviado para cotação/i.test(h.nota||""));
   const historico=(novo!==s||!jaAvisado) ? [...(a.historico||[]), {status:novo, nota:"Pedido enviado aos fornecedores para cotação.", em:now, por:myId||null, porNome:a.responsavel||meuNome}].slice(-60) : (a.historico||[]);
   const doc={...a, status:novo, ultimaNota:a.ultimaNota&&novo==="devolvida"?a.ultimaNota:"", em:now, historico, uid:p.uid, responsavel:a.responsavel||meuNome, envios};
@@ -1841,6 +1859,10 @@ function checarSaldo(p, valor){
   return {mes, linhas, estoura:linhas.some(l=>!l.ok), excOk, exc};
 }
 let excecaoRasc="";
+let min3Rasc="";   // motivo digitado para fechar com menos de 3 cotações (mínimo de 3 fornecedores: gestora, 10/12)
+const MIN_COTACOES=3;
+function nCotacoes(){ // fornecedores distintos, não impedidos, com ao menos um preço
+  const ch=new Set(); (cot.respostas||[]).forEach(r=>{ if(!(r.precos||[]).some(v=>v!=null)) return; const f=fornDaResposta(r); if(f&&f.impedimento) return; ch.add(f?f.id:String(r.fornecedor||r.id).trim().toLowerCase()); }); return ch.size; }
 function atualizarSaldoViews(){ atualizarSaldoPainel(); if(mapaAberto) renderMapa(); }
 const CORES_CAT=["#2F6FDB","#8A5CD0","#0E9A94","#D97A1E","#C2408F","#5C7A1F","#3B4FA8","#9A6B3F"];
 // Um gráfico de pizza por município, com todas as categorias juntas.
@@ -2780,6 +2802,7 @@ function renderMapa(){
       </tbody><tfoot><tr><th></th><th>Total</th><th></th><th></th>${A.totais.map(t=>`<th class="num">${money(t.total)}</th>`).join("")}<th class="num">${money(A.totalEscolhido)}</th><th class="num" style="color:var(--green)">${pct(A.econPct)}<br>${money(A.econValor)}</th></tr></tfoot></table></div>
       ${certAvisoMapa(R, A)}
       ${blocoSaldo(p, A)}
+      ${nCotacoes()<MIN_COTACOES?`<div class="notice err"><b>Só ${nCotacoes()} de ${MIN_COTACOES} fornecedores cotaram.</b> Para salvar com menos de ${MIN_COTACOES}, explique o motivo (ex.: único fornecedor da região, urgência).<textarea id="min3Just" rows="2" style="width:100%;margin-top:6px" maxlength="300" placeholder="Motivo para fechar com menos de ${MIN_COTACOES} cotações">${esc(min3Rasc||(cot.decisao&&cot.decisao.motivoMinimo)||"")}</textarea></div>`:""}
       ${A.semMotivo?`<div class="notice info"><b>${A.semMotivo} item(ns) sem critério informado</b> (empate ou fornecedor escolhido acima do menor preço). Recomendado preencher para justificar a escolha no mapa.</div>`:""}
       <div class="row"><span class="hint" id="mDecMsg">${A.decidido?`Escolha salva em ${fmtData(cot.decisao.em)}${cot.decisao.porNome?" por "+esc(cot.decisao.porNome):""}.`:"A escolha ainda não foi salva."}</span><span class="spacer"></span><button type="button" class="btn primary" id="mSalvarDec">Salvar escolha dos vencedores</button></div>
       <div class="row"><span class="hint">${(andamento[p.id]||{}).recebimento?`Lista de recebimento liberada para a unidade em ${fmtData(andamento[p.id].recebimento.em)}. Se mudar a escolha, libere de novo.`:"Depois de fechar a compra, libere para a unidade a lista de qual produto vem de cada fornecedor, para a conferência na entrega."}</span><span class="spacer"></span><button type="button" class="btn navy" id="mReceb"${A.decidido?"":" disabled"}>${(andamento[p.id]||{}).recebimento?"Atualizar lista de recebimento":"Liberar lista de recebimento para a unidade"}</button></div>
@@ -2854,6 +2877,7 @@ function ligarMapa(p, A){
     td.onclick=f; td.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); f(); } }; });
   on("mSalvarDec", ()=>salvarDecisao(p));
   const ej=$("#excJust"); if(ej) ej.oninput=()=>{ excecaoRasc=ej.value; };
+  const m3=$("#min3Just"); if(m3) m3.oninput=()=>{ min3Rasc=m3.value; };
   on("excLiberar", ()=>{ const j=($("#excJust").value||"").trim(); if(j.length<10){ $("#excJust").classList.add("invalid"); toast("Escreva a justificativa da exceção"); return; }
     const A2=analiseCot(p); salvarDecisao(p, {just:j, porNome:meuNome||"", em:new Date().toISOString(), total:Math.round(A2.totalEscolhido*100)/100}); });
   const baseEsc=()=>{ const A2=analiseCot(p); escolha=(escolha&&escolha.length===A2.N)?escolha:A2.venc.slice(); return A2; };
@@ -2897,13 +2921,18 @@ async function salvarDecisao(p, excecaoNova){
   if(divUI){ toast("Aplique ou cancele a divisão aberta antes de salvar"); return; }
   { const imp=A.rids.map(rid=>fornDaResposta(cot.respostas.find(r=>r.id===rid)||{})).filter(f=>f&&f.impedimento);
     if(imp.length){ toast(`Fornecedor impedido entre os escolhidos: ${imp.map(f=>f.nome).join(", ")}. Escolha outro.`); return; } }
+  let motivoMinimo="";
+  if(nCotacoes()<MIN_COTACOES){
+    motivoMinimo=String(min3Rasc||(cot.decisao&&cot.decisao.motivoMinimo)||"").trim();
+    if(motivoMinimo.length<10){ toast(`Só ${nCotacoes()} de ${MIN_COTACOES} fornecedores cotaram. Escreva o motivo no campo vermelho para salvar.`); $("#min3Just")?.focus(); return; }
+  }
   const S=checarSaldo(p, A.totalEscolhido);
   if(S.estoura && !S.excOk && !excecaoNova){ toast("Sem saldo no teto mensal desta categoria. Veja o quadro de saldo."); $("#saldoBox")?.scrollIntoView({block:"center"}); return; }
-  const doc={itensCotados:itensDoLink(p), vencedores:A.venc.map(v=>v||null), divisoes:A.divisoes||{}, motivos:A.motivos.map(m=>String(m||"").trim()), total:A.totalEscolhido, em:new Date().toISOString(), porNome:meuNome||""};
+  const doc={itensCotados:itensDoLink(p), vencedores:A.venc.map(v=>v||null), divisoes:A.divisoes||{}, motivos:A.motivos.map(m=>String(m||"").trim()), total:A.totalEscolhido, em:new Date().toISOString(), porNome:meuNome||"", ...(motivoMinimo?{motivoMinimo, cotacoesRecebidas:nCotacoes()}:{})};
   try{ await db.doc(`data/suprimentos/cotacoes/${p.id}`).set(doc);
     if(S.linhas.length || gastos[p.id]) await gravarGasto(p, A.totalEscolhido, excecaoNova);
     await marcarHomologacaoPendente(p, doc);
-    escolha=null; excecaoRasc=""; cot.decisao=doc; renderMapa(); toast(excecaoNova?"Exceção liberada e escolha salva":"Escolha dos vencedores salva"); }
+    escolha=null; excecaoRasc=""; min3Rasc=""; cot.decisao=doc; renderMapa(); toast(excecaoNova?"Exceção liberada e escolha salva":"Escolha dos vencedores salva"); }
   catch(e){ toast("Não foi possível salvar a escolha"); }
 }
 
@@ -3439,9 +3468,9 @@ function itemDiverge(i, x){ if(!x) return false; if(x.ok==="N") return true; if(
 function resumoConf(p, c){
   const R=(andamento[p.id]||{}).recebimento; if(!R || !Array.isArray(R.grupos)) return null;
   c = c || conferencias[p.id] || confVazia();
-  let tot=0, feitos=0, div=0;
-  R.grupos.forEach(g=>g.itens.forEach(i=>{ tot++; const x=(c.itens||{})[i.n]; if(x && (x.ok==="S"||x.ok==="N")) feitos++; if(itemDiverge(i,x)) div++; }));
-  return {tot, feitos, div, completo: tot>0 && feitos===tot};
+  let tot=0, feitos=0, div=0, divSemFalta=0;
+  R.grupos.forEach(g=>g.itens.forEach(i=>{ tot++; const x=(c.itens||{})[i.n]; if(x && (x.ok==="S"||x.ok==="N")) feitos++; if(itemDiverge(i,x)){ div++; if(!(x&&x.ok==="N")) divSemFalta++; } }));
+  return {tot, feitos, div, divSemFalta, completo: tot>0 && feitos===tot};
 }
 function statusGrupo(g, c){
   let feitos=0, div=0; g.itens.forEach(i=>{ const x=(c.itens||{})[i.n]; if(x&&(x.ok==="S"||x.ok==="N")) feitos++; if(itemDiverge(i,x)) div++; });
