@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.8.0</b> · atualizada em 10/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.8.1</b> · atualizada em 10/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -2004,6 +2004,21 @@ function gruposVencedores(p, A){
     const G=g.get(a.rid), it=itens[x.i]; G.itens.push({n:x.i+1, descricao:it.descricao, obs:it.obs||"", unidade:it.unidade, q:a.q, v:a.v, marca:(R[a.k].marcas||[])[x.i]||"", dividido:x.dividido}); G.total+=a.v*a.q; }));
   return [...g.values()].map((G,i)=>({...G, numero:`${p.protocolo}-PC${String(i+1).padStart(2,"0")}`, total:Math.round(G.total*100)/100}));
 }
+// texto da nota fiscal e endereço de entrega por unidade (gestora, 10/12). Sem entrada: só o número do pedido de compra.
+// Orós · CEO e Orós · Epidemiologia ainda sem texto.
+const CONTRATO_OROS="Contrato de Gestão nº 2023.03.24.01-01", CONTRATO_LAVRAS_UBS="Contrato de Gestão 001/2025 SMS";
+const DADOS_NF={
+  "Orós · UBS":{contrato:CONTRATO_OROS, endereco:"Praça Anastácio Maia, 40, Orós-CE"},
+  "Orós · CAPS":{contrato:CONTRATO_OROS, endereco:"Travessa Roberio Távora, 59, Centro, Orós-CE"},
+  "Orós · Hospital":{contrato:CONTRATO_OROS, endereco:"Rua Antônio Amaro da Costa, 02, Centro, Orós-CE, CEP 63520-000"},
+  "Lavras · Hospital":{contrato:"", endereco:"BR 230, bairro Virgílio de Aguiar Gurgel, Hospital São Vicente Ferrer, Lavras da Mangabeira-CE"},
+  "Lavras · UBS":{contrato:CONTRATO_LAVRAS_UBS, endereco:"Secretaria de Saúde, BR 230, Lavras da Mangabeira-CE"},
+  "Lavras · NIA":{contrato:CONTRATO_LAVRAS_UBS, endereco:"Secretaria de Saúde, BR 230, Lavras da Mangabeira-CE"},
+  "Lavras · NAIA":{contrato:CONTRATO_LAVRAS_UBS, endereco:"Secretaria de Saúde, BR 230, Lavras da Mangabeira-CE"},
+  "ISV · Escritório":{contrato:"", endereco:"Rua Canuto de Aguiar, 1183, Meireles, Fortaleza-CE"}
+};
+const enderecoEntrega = p => (DADOS_NF[p.unidade||""]||{}).endereco||"";
+const textoNF = (p,G) => { const d=DADOS_NF[p.unidade||""]||{}; return `Na observação da nota fiscal, informar: o número deste pedido de compra (${G.numero})${d.contrato?`; ${d.contrato}`:""}.`; };
 const localEntrega = p => { const u=p.unidade||"", m=p.municipio||""; return u + (m && !u.startsWith(m.split(" ")[0]) ? ` (${m})` : ""); };
 // ---------- link para o fornecedor baixar o pedido de compra: data/suprimentos/pclinks/<código> ----------
 const LINK_PEDIDO="https://compras.institutosaovicente.com.br/pedido.html#", PC_DIAS=90;
@@ -2019,7 +2034,7 @@ async function publicarPedido(p,G){
 }
 function msgAutorizacao(p, G, f){
   const resp=(andamento[p.id]||{}).responsavel||meuNome||"", r=G.r;
-  return `Olá${f&&f.contato?", "+f.contato:""}! Tudo bem?\n\nO Instituto São Vicente (ISV) envia o PEDIDO DE COMPRA, autorizando o fornecimento dos itens conforme a sua proposta.\n\nBaixe o pedido de compra em PDF: ${LINK_PEDIDO}${pcToken(p,G)}\n\nPedido de compra: ${G.numero}\nPedido: ${p.protocolo}\nItens: ${G.itens.length}\nValor total: ${money(G.total)}\nLocal de entrega: ${localEntrega(p)}\nPrazo de entrega: ${r.prazoEntrega||"conforme proposta"}\nCondição de pagamento: ${r.pagamento||"conforme proposta"}\nFrete: ${r.frete||"conforme proposta"}\n\nPor favor, confirme o recebimento deste pedido de compra e a data prevista de entrega. Informe o número do pedido (${G.numero}) na nota fiscal.\n\nObrigado(a)!\n${resp?resp+" · ":""}Setor de Suprimentos · ISV`;
+  return `Olá${f&&f.contato?", "+f.contato:""}! Tudo bem?\n\nO Instituto São Vicente (ISV) envia o PEDIDO DE COMPRA, autorizando o fornecimento dos itens conforme a sua proposta.\n\nBaixe o pedido de compra em PDF: ${LINK_PEDIDO}${pcToken(p,G)}\n\nPedido de compra: ${G.numero}\nPedido: ${p.protocolo}\nItens: ${G.itens.length}\nValor total: ${money(G.total)}\nLocal de entrega: ${localEntrega(p)}${enderecoEntrega(p)?"\nEndereço de entrega: "+enderecoEntrega(p):""}\nPrazo de entrega: ${r.prazoEntrega||"conforme proposta"}\nCondição de pagamento: ${r.pagamento||"conforme proposta"}\nFrete: ${r.frete||"conforme proposta"}\n\nPor favor, confirme o recebimento deste pedido de compra e a data prevista de entrega. ${textoNF(p,G)}\n\nObrigado(a)!\n${resp?resp+" · ":""}Setor de Suprimentos · ISV`;
 }
 function montarAutorizacaoXlsx(ExcelJS, p, G){
   const r=G.r, f=fornDaResposta(r);
@@ -2040,7 +2055,7 @@ function montarAutorizacaoXlsx(ExcelJS, p, G){
     row.getCell(5).numFmt=XL_RS_UNIT; row.getCell(6).numFmt=XL_RS; lin++; });
   xlLinhaAzul(ws,lin,1,7); ws.getCell(lin,2).value="VALOR TOTAL AUTORIZADO"; ws.getCell(lin,2).font=xlFonte(XL_BRANCO,true);
   ws.getCell(lin,6).value=G.total; ws.getCell(lin,6).numFmt=XL_RS; ws.getCell(lin,6).font=xlFonte(XL_BRANCO,true); lin+=2;
-  ["Informar o número deste pedido de compra na nota fiscal.","Entregar somente os itens e quantidades acima, no local indicado. Itens diferentes do pedido podem ser recusados no recebimento.","Confirmar o recebimento deste pedido e a data prevista de entrega."].forEach(t=>{ ws.mergeCells(lin,1,lin,7); const c=ws.getCell(lin,1); c.value="• "+t; c.font={...xlFonte(), size:11}; c.alignment={wrapText:true, vertical:"middle"}; ws.getRow(lin).height=30; lin++; });
+  [textoNF(p,G),...(enderecoEntrega(p)?["Endereço de entrega: "+enderecoEntrega(p)+"."]:[]),"Entregar somente os itens e quantidades acima, no local indicado. Itens diferentes do pedido podem ser recusados no recebimento.","Confirmar o recebimento deste pedido e a data prevista de entrega."].forEach(t=>{ ws.mergeCells(lin,1,lin,7); const c=ws.getCell(lin,1); c.value="• "+t; c.font={...xlFonte(), size:11}; c.alignment={wrapText:true, vertical:"middle"}; ws.getRow(lin).height=30; lin++; });
   lin+=2; ws.mergeCells(lin,4,lin,7); const ass=ws.getCell(lin,4); ass.value=`${(andamento[p.id]||{}).responsavel||meuNome||""}\nSetor de Suprimentos · Instituto São Vicente`; ass.alignment={horizontal:"center", wrapText:true}; ass.font=xlFonte(); ass.border={top:{style:"thin",color:{argb:XL_AZUL}}}; ws.getRow(lin).height=34;
   return wb;
 }
@@ -2069,7 +2084,7 @@ function montarAutorizacaoPdf(JsPDF, p, G){
     body:G.itens.map(it=>[it.n, it.descricao+(it.obs?` (obs.: ${it.obs})`:""), it.unidade||"", fmtQtd(it.q), money(it.v), money(it.v*it.q), it.marca||""]),
     foot:[[{content:"VALOR TOTAL AUTORIZADO", colSpan:5}, {content:money(G.total), styles:{halign:"right"}}, ""]]});
   let y=doc.lastAutoTable.finalY+8; doc.setFontSize(9.5);
-  ["Informar o número deste pedido de compra na nota fiscal.","Entregar somente os itens e quantidades acima, no local indicado. Itens diferentes do pedido podem ser recusados no recebimento.","Confirmar o recebimento deste pedido e a data prevista de entrega."].forEach(t=>{ const ls=doc.splitTextToSize("• "+t, W-2*M); if(y+ls.length*4.5>280){ doc.addPage(); y=20; } doc.text(ls, M, y); y+=ls.length*4.5+1.5; });
+  [textoNF(p,G),...(enderecoEntrega(p)?["Endereço de entrega: "+enderecoEntrega(p)+"."]:[]),"Entregar somente os itens e quantidades acima, no local indicado. Itens diferentes do pedido podem ser recusados no recebimento.","Confirmar o recebimento deste pedido e a data prevista de entrega."].forEach(t=>{ const ls=doc.splitTextToSize("• "+t, W-2*M); if(y+ls.length*4.5>280){ doc.addPage(); y=20; } doc.text(ls, M, y); y+=ls.length*4.5+1.5; });
   const lib=certBloqueio(f).liberacao;
   if(lib){ const ls=doc.splitTextToSize(`Regularidade fiscal: pedido emitido com liberação excepcional (fornecedor confiável) por ${lib.porNome||"-"} em ${new Date(lib.em).toLocaleDateString("pt-BR")}, válida até ${isoBR(lib.ate)}.`, W-2*M); if(y+ls.length*4.5>280){ doc.addPage(); y=20; } doc.text(ls, M, y); y+=ls.length*4.5+1.5; }
   y+=16; if(y>275){ doc.addPage(); y=40; }
