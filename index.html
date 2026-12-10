@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.8.1</b> · atualizada em 10/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.8.2</b> · atualizada em 10/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -2005,11 +2005,13 @@ function gruposVencedores(p, A){
   return [...g.values()].map((G,i)=>({...G, numero:`${p.protocolo}-PC${String(i+1).padStart(2,"0")}`, total:Math.round(G.total*100)/100}));
 }
 // texto da nota fiscal e endereço de entrega por unidade (gestora, 10/12). Sem entrada: só o número do pedido de compra.
-// Orós · CEO e Orós · Epidemiologia ainda sem texto.
+// Orós · CEO e Orós · Epidemiologia: mesmo contrato de Orós; endereço de entrega ainda não informado.
 const CONTRATO_OROS="Contrato de Gestão nº 2023.03.24.01-01", CONTRATO_LAVRAS_UBS="Contrato de Gestão 001/2025 SMS";
 const DADOS_NF={
   "Orós · UBS":{contrato:CONTRATO_OROS, endereco:"Praça Anastácio Maia, 40, Orós-CE"},
   "Orós · CAPS":{contrato:CONTRATO_OROS, endereco:"Travessa Roberio Távora, 59, Centro, Orós-CE"},
+  "Orós · CEO":{contrato:CONTRATO_OROS, endereco:""},
+  "Orós · Epidemiologia":{contrato:CONTRATO_OROS, endereco:""},
   "Orós · Hospital":{contrato:CONTRATO_OROS, endereco:"Rua Antônio Amaro da Costa, 02, Centro, Orós-CE, CEP 63520-000"},
   "Lavras · Hospital":{contrato:"", endereco:"BR 230, bairro Virgílio de Aguiar Gurgel, Hospital São Vicente Ferrer, Lavras da Mangabeira-CE"},
   "Lavras · UBS":{contrato:CONTRATO_LAVRAS_UBS, endereco:"Secretaria de Saúde, BR 230, Lavras da Mangabeira-CE"},
