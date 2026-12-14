@@ -1,5 +1,5 @@
 /* Acompanhamento de uso (Compras - ISV)
- * 1) Todos: soma o tempo ativo do dia, as telas usadas e os erros de tela em uso/{uid}/dias/{data}.
+ * 1) Todos, menos a TI: soma o tempo ativo do dia, as telas usadas e os erros de tela em uso/{uid}/dias/{data}.
  * 2) TI: aba "Acompanhamento" (o banco só responde ti_resumo() para a conta da TI).
  */
 (async function () {
@@ -10,6 +10,9 @@
   var uid = await user.id();
   var $ = function (s) { return document.querySelector(s); };
   var dia = function (d) { return (d || new Date()).toLocaleDateString("en-CA"); };
+
+  // o banco só responde para a conta da TI; o uso dela não é contado nem aparece na tela
+  var resumo = window.ISVCompras && window.ISVCompras.resumoTI ? await window.ISVCompras.resumoTI() : null;
 
   /* ---------------------------------------------------------------- coleta */
   var PASSO = 5, PARADO = 120000;                       // conta de 5 em 5 s; 2 min sem mexer = ausente
@@ -46,6 +49,7 @@
     }
     gravando = false;
   }
+  if (!resumo) {
   setInterval(function () {
     if (document.hidden || !document.hasFocus() || Date.now() - atividade > PARADO) return;
     var t = tela(); pend[t] = (pend[t] || 0) + PASSO;
@@ -53,12 +57,10 @@
   setInterval(gravar, 60000);
   addEventListener("visibilitychange", function () { if (document.hidden) gravar(); });
   gravar();
+  return;
+  }
 
   /* ---------------------------------------------------------------- aba da TI */
-  if (!window.ISVCompras || !window.ISVCompras.resumoTI) return;
-  var resumo = await window.ISVCompras.resumoTI();
-  if (!resumo) return;
-
   var UNIDADES = ["Lavras · Hospital", "Lavras · NIA", "Lavras · NAIA", "Lavras · UBS", "Orós · Hospital", "Orós · UBS",
     "Orós · CAPS", "Orós · CEO", "Orós · Epidemiologia", "ISV · Escritório"];
   var SITUACAO = { recebida: "Recebida", analise: "Em análise", aprovada: "Em análise", devolvida: "Devolvida", cotacao: "Em cotação",
@@ -96,7 +98,7 @@
   async function carregar() {
     sec.innerHTML = '<div class="hint">Carregando…</div>';
     try {
-      await gravar(); falhas = 0;
+      falhas = 0;
       resumo = (await window.ISVCompras.resumoTI()) || resumo;
       var contas = resumo.contas || [];
       var porConta = await Promise.all(contas.map(async function (c) {
@@ -139,7 +141,8 @@
     var desde = periodo ? Date.now() - periodo * 864e5 : 0, desdeDia = desde ? dia(new Date(desde)) : "";
     var no = function (iso) { return iso && Date.parse(iso) >= desde; };
 
-    var pessoas = dados.porConta.map(function (x) {
+    var eu = dados.porConta.filter(function (x) { return x.c.id === uid; })[0], meuNome = (eu && eu.c.nome) || "";
+    var pessoas = dados.porConta.filter(function (x) { return x.c.id !== uid && !(meuNome && x.c.nome === meuNome); }).map(function (x) {
       var D = x.dias.filter(function (d) { return d.id >= desdeDia; }), telas = {}, seg = 0, ses = 0, errs = [];
       D.forEach(function (d) {
         seg += d.segundos || 0; ses += d.sessoes || 0; errs = errs.concat(d.erros || []);
@@ -210,7 +213,7 @@
       + '<select id="acPeriodo" style="width:auto" aria-label="Período">' + [[1, "Hoje e ontem"], [7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]].map(function (o) {
         return '<option value="' + o[0] + '"' + (o[0] === periodo ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>"
       + '<button type="button" class="btn" id="acAtualizar">Atualizar</button><button type="button" class="btn azul" id="acCsv">Baixar CSV</button></div>'
-      + '<span class="hint">Só a conta da TI vê esta aba. Lido em ' + dataHora(dados.em) + ". Tempo de uso e aberturas de link são contados a partir de 14/12/2026.</span>"
+      + '<span class="hint">Só a conta da TI vê esta aba, e o seu uso não entra nos números. Lido em ' + dataHora(dados.em) + ". Tempo de uso e aberturas de link são contados a partir de 14/12/2026.</span>"
       + (falhas ? '<div class="notice err">' + falhas + " leitura(s) falharam: os números podem estar incompletos. Clique em Atualizar.</div>" : "")
 
       + "<h3>Adoção</h3><div class=\"kpis\">" + kpi(ativos.length + " de " + P.length, "contas que usaram no período") + kpi(hoje, "usaram hoje")
