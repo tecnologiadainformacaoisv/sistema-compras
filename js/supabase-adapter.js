@@ -221,6 +221,9 @@
     }
   };
 
+  // tela de acompanhamento: o banco só devolve algo para a conta da TI (null para os demais)
+  root.ISVCompras.resumoTI = async function () { await pronto; var r = await sb.rpc("ti_resumo"); return r.error ? null : r.data; };
+
   root.claude = {
     use: async function (nome) {
       if (nome === "downloads") return criarDownloads(D);
