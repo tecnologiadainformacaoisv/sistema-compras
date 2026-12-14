@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.8.2</b> · atualizada em 10/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.8.3</b> · atualizada em 14/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -1140,6 +1140,9 @@ const linkAtivo = l => l.status!=="encerrado" && Date.parse(l.expiraEm)>Date.now
 const linksDoPedido = pid => Object.values(links).filter(l=>l.pid===pid).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
 const linkDe = (pid,fid) => linksDoPedido(pid).find(l=>l.fid===fid && linkAtivo(l)) || null;
 const itensDoLink = p => (p.itens||[]).map(i=>({descricao:i.descricao||"", unidade:i.unidade||"", quantidade:i.quantidade??"", obs:i.obs||""}));
+// cada envio (inclusive copiar a mensagem) reinicia os 3 dias úteis; nunca encurta um prazo já dado
+function renovarLink(p,f){ const l=f&&!f.impedimento&&linkDe(p.id,f.id); if(!l) return false;
+  const novo=prazoLink(p); gravarLink({...l, itens:itensDoLink(p), expiraEm:Date.parse(l.expiraEm)>Date.parse(novo)?l.expiraEm:novo}); return true; }
 // preços são gravados por posição: resposta ou escolha feita sobre outra lista de itens não vale para a atual
 const chaveItens = L => JSON.stringify((L||[]).map(i=>[String(i.descricao||""),String(i.unidade||""),String(i.quantidade??"")]));
 // registros antigos, sem a lista gravada, só dá para conferir pela quantidade de itens
@@ -1169,7 +1172,7 @@ function ligarLinks(p){
 }
 function msgPadrao(p, f){
   const n=p.totalItens??(p.itens||[]).length, resp=(andamento[p.id]||{}).responsavel||meuNome||"";
-  return `Olá${f&&f.contato?", "+f.contato:""}! Tudo bem?\n\nO Instituto São Vicente (ISV) solicita sua cotação.\n\nPedido: ${p.protocolo}\nCategoria: ${catBase(p.categoria)}\nQuantidade de itens: ${n}\nLocal de entrega: ${p.municipio||""}${p.tipo==="Emergencial"?"\nPEDIDO EMERGENCIAL":""}\n\n${(()=>{ const l=f&&linkDe(p.id,f.id); return l?`RESPONDA PELO LINK (não precisa de login):\n${LINK_COTACAO}${l.token}\n\nNo link você digita os valores ou anexa a planilha, e anexa a proposta em papel timbrado e assinada (PDF). O link vale até ${fmtDiaISO(l.expiraEm)} e permite corrigir e reenviar.`:`Por favor, preencha o valor unitário de cada item e informe o prazo de entrega e a validade da proposta. Precisamos do retorno até ${fmtDia(prazoCotacao(p))}.`; })()}\n\nObrigado(a)!\n${resp?resp+" · ":""}Setor de Suprimentos · ISV`;
+  return `Olá${f&&f.contato?", "+f.contato:""}! Tudo bem?\n\nO Instituto São Vicente (ISV) solicita sua cotação.\n\nPedido: ${p.protocolo}\nCategoria: ${catBase(p.categoria)}\nQuantidade de itens: ${n}\nLocal de entrega: ${p.municipio||""}${p.tipo==="Emergencial"?"\nPEDIDO EMERGENCIAL":""}\n\n${(()=>{ const l=f&&linkDe(p.id,f.id); return l?`RESPONDA PELO LINK (não precisa de login):\n${LINK_COTACAO}${l.token}\n\nNo link você digita os valores ou anexa a planilha, e anexa a proposta em papel timbrado e assinada (PDF). O link vale até ${fmtDiaISO(Date.parse(l.expiraEm)>Date.parse(prazoLink(p))?l.expiraEm:prazoLink(p))} e permite corrigir e reenviar.`:`Por favor, preencha o valor unitário de cada item e informe o prazo de entrega e a validade da proposta. Precisamos do retorno até ${fmtDia(prazoCotacao(p))}.`; })()}\n\nObrigado(a)!\n${resp?resp+" · ":""}Setor de Suprimentos · ISV`;
 }
 function blocoEnvio(p,a){
   if(envioUI.pid!==p.id) envioUI={pid:p.id, fid:"", msg:null};
@@ -1215,7 +1218,8 @@ function ligarEnvio(p){
   $("#envMsg").oninput=e=>{ envioUI.msg=e.target.value; linksEnvio(p); };
   linksEnvio(p);
   $("#envXlsx").onclick=()=>baixarCotacao(p);
-  $("#envCopy").onclick=async()=>{ const t=$("#envMsg"); try{ await navigator.clipboard.writeText(t.value); toast("Mensagem copiada"); }catch(e){ t.select(); toast("Mensagem selecionada: use Ctrl+C"); } };
+  $("#envCopy").onclick=async()=>{ const t=$("#envMsg"), renovou=renovarLink(p, fornecedores.find(x=>x.id===envioUI.fid));
+    try{ await navigator.clipboard.writeText(t.value); toast("Mensagem copiada"); if(renovou) renderDrawer(); }catch(e){ t.select(); toast("Mensagem selecionada: use Ctrl+C"); } };
   const reg=canal=>{ const f=fornecedores.find(x=>x.id===envioUI.fid); if(!f){ toast("Escolha o fornecedor primeiro"); return; } if(f.impedimento){ toast("Fornecedor impedido: envio bloqueado"); return; } registrarEnvio(p,f,canal); };
   $("#envWpp").addEventListener("click",()=>reg("WhatsApp"));
   $("#envMail").addEventListener("click",()=>reg("E-mail"));
@@ -1270,7 +1274,7 @@ async function marcarEmAnalise(p){
   finally{ emAnaliseGravando.delete(p.id); }
 }
 async function registrarEnvio(p,f,canal){
-  { const l=linkDe(p.id,f.id); if(l) gravarLink({...l, itens:itensDoLink(p), expiraEm:prazoLink(p)}); }
+  renovarLink(p,f);
   const a=andamento[p.id]||{}, now=new Date().toISOString();
   const envios=[...(a.envios||[]), {fornecedor:f.nome, fid:f.id, canal, em:now, porNome:meuNome}].slice(-40);
   const s=statusOf(p), novo=["recebida","analise"].includes(s)?"cotacao":s;
