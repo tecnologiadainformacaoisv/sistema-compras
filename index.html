@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.9.2</b> · atualizada em 14/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.9.3</b> · atualizada em 16/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -499,6 +499,7 @@ let db=null, user=null, assets=null, downloads=null, myId=null, canAdmin=false, 
 let equipe=[], equipeRascunho=null, pessoas=[], gestores=[], gestoresRascunho=null;
 const souGestao = () => souDona || (!!myId && gestores.includes(myId));
 let fornecedores=[], envioUI={pid:null, fid:"", msg:null}, fornEditId=null, fornDel=null;
+let excecoesOff=false, libUI={fid:null, motivo:"", retirar:null}; // fornecedor confiável
 let pedidos=[], andamento={}, tab="nova", statusFilter="", editingId=null, anexos=[], openId=null;
 
 // ---------- tabs ----------
@@ -1868,6 +1869,9 @@ let min3Rasc="";   // motivo digitado para fechar com menos de 3 cotações (mí
 const MIN_COTACOES=3;
 function nCotacoes(){ // fornecedores distintos, não impedidos, com ao menos um preço
   const ch=new Set(); (cot.respostas||[]).forEach(r=>{ if(!(r.precos||[]).some(v=>v!=null)) return; const f=fornDaResposta(r); if(f&&f.impedimento) return; ch.add(f?f.id:String(r.fornecedor||r.id).trim().toLowerCase()); }); return ch.size; }
+function avisoRepetido(R){ // mesmo fornecedor (CNPJ, cadastro ou nome) com mais de uma resposta no mapa
+  const G={}; (R||[]).forEach(r=>{ const f=fornDaResposta(r), k=String((f&&f.cnpj)||"").replace(/\D/g,"") || (f?f.id:semAcento(String(r.fornecedor||r.id)).trim().toLowerCase()); (G[k]=G[k]||[]).push(r.fornecedor||"—"); });
+  const rep=Object.values(G).filter(n=>n.length>1); return rep.length?`<div class="notice err"><b>Fornecedor repetido no mapa:</b> ${rep.map(n=>`${esc(n[0])} (${n.length} respostas)`).join("; ")}. Confira e remova a que não vale.</div>`:""; }
 function atualizarSaldoViews(){ atualizarSaldoPainel(); if(mapaAberto) renderMapa(); }
 const CORES_CAT=["#2F6FDB","#8A5CD0","#0E9A94","#D97A1E","#C2408F","#5C7A1F","#3B4FA8","#9A6B3F"];
 // Um gráfico de pizza por município, com todas as categorias juntas.
@@ -2103,7 +2107,6 @@ function montarAutorizacaoPdf(JsPDF, p, G){
 // certidões precisam estar em dia (emitidas no mês, válidas, negativas, CNPJ correto) para autorizar
 // ---------- fornecedor confiável: libera o pedido de compra com CND negativa vencida ou de mês anterior, até o fim do mês ----------
 // Banco: fornecedor.liberacao = {ate, motivo, pendencias, em, porNome, porId} · liberacoesAnteriores · config/excecoes {desativadas} (só a dona grava)
-let excecoesOff=false, libUI={fid:null, motivo:"", retirar:null};
 const fimDoMes=(hoje=hojeISO())=>{ const [a,m]=hoje.split("-").map(Number); return `${a}-${String(m).padStart(2,"0")}-${String(new Date(a,m,0).getDate()).padStart(2,"0")}`; };
 function liberacaoImpedida(f){ const cs=Object.values((f&&f.certidoes)||{});
   if(f.impedimento) return "fornecedor impedido";
@@ -2782,6 +2785,7 @@ function renderMapa(){
 
     ${cotEdit?editorHtml(p):`<div class="row"><button type="button" class="btn primary" id="mNova">+ Adicionar resposta de fornecedor</button><span class="hint">Anexe a nossa planilha preenchida pelo fornecedor ou digite os preços.</span></div>`}
 
+    ${avisoRepetido(R)}
     ${A.escolhaAntiga?`<div class="notice err"><b>Os itens do pedido mudaram depois que os vencedores foram salvos.</b> A escolha anterior não vale mais: confira e salve de novo.</div>`:""}
     ${cot.antigas.length?`<div class="notice err"><b>Fora da comparação (os itens do pedido mudaram depois da resposta):</b> peça nova cotação, ou corrija em <b>Conferir</b>.
       ${cot.antigas.map(r=>`<div class="row" style="gap:8px;margin-top:6px"><span><b>${esc(r.fornecedor)}</b></span><span class="spacer"></span>${r.anexo?`<button type="button" class="linkbtn" data-ranx="${esc(r.id)}">📎 Proposta anterior</button>`:""}${r.origem==="reaproveitada"?"":`<button type="button" class="btn ghost sm" data-redit="${esc(r.id)}">Conferir</button>`}<button type="button" class="btn ghost sm" data-rdel="${esc(r.id)}" style="${cotDel===r.id?"color:var(--bad)":""}">${cotDel===r.id?"Confirmar remoção":"Remover"}</button></div>`).join("")}</div>`:""}

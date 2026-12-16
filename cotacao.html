@@ -143,7 +143,7 @@ input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-ra
     var aoa=[["INSTITUTO SÃO VICENTE (ISV) · PEDIDO DE COTAÇÃO"],["Pedido: "+dados.protocolo],["Categoria: "+dados.categoria],["Local de entrega: "+(dados.municipio||"")],[],
       ["FORNECEDOR:",dados.fornecedor],["PRAZO DE ENTREGA:",""],["VALIDADE DA PROPOSTA:",""],["CONDIÇÃO DE PAGAMENTO:",""],["FRETE:",""],[],
       ["ITEM","PRODUTO","UNID","QUANT","VALOR UNITÁRIO (R$)","MARCA / OBSERVAÇÃO"]];
-    dados.itens.forEach(function(it,i){ aoa.push([i+1,it.descricao,it.unidade,it.quantidade,"",""]); });
+    dados.itens.forEach(function(it,i){ aoa.push([i+1,it.descricao+(it.obs?" (obs.: "+it.obs+")":""),it.unidade,it.quantidade,"",""]); });
     var ws=XLSX.utils.aoa_to_sheet(aoa); ws["!cols"]=[{wch:24},{wch:52},{wch:12},{wch:10},{wch:22},{wch:28}];
     var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"COTAÇÃO");
     XLSX.writeFile(wb,"Cotação "+dados.protocolo+" - ISV.xlsx");
