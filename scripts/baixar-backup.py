@@ -17,6 +17,7 @@ from ctypes import wintypes
 from datetime import datetime, timezone
 
 AQUI = pathlib.Path(__file__).resolve().parent
+sys.dont_write_bytecode = True   # não deixa __pycache__ no projeto
 _spec = importlib.util.spec_from_file_location("restaurar", AQUI / "restaurar-backup.py")
 R = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(R)   # mesmo destino e mesma trava de projeto
 
