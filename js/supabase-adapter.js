@@ -18,7 +18,7 @@
     // Para onde o link do e-mail volta. Fixo: pedido feito de localhost ou outro endereço gerava link quebrado.
     site: "https://compras.institutosaovicente.com.br/",
     // Chave pública (anon). Segura no navegador: quem protege os dados são as regras de acesso (RLS).
-    key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtdmhiY21vbHZvbHhvcGVyZGluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NDQ1OTEsImV4cCI6MjExMDQyMDU5MX0.P8Vyrwl5odnMMR723X3vRn-gnzL4Lg9Lqs1Z3aElo8g"
+    key: "sb_publishable_XI3OnyWyLU67DwctON2Ohg_kEQ19YnE"
   };
 
   /* ------------------------------------------------------------------ camada de dados */

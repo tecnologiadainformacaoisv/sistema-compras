@@ -26,7 +26,7 @@ main{padding:16px}
 (function(){
   "use strict";
   // Chave pública (anon): sozinha não lê nenhuma tabela; só permite chamar as funções dos links.
-  var KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtdmhiY21vbHZvbHhvcGVyZGluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NDQ1OTEsImV4cCI6MjExMDQyMDU5MX0.P8Vyrwl5odnMMR723X3vRn-gnzL4Lg9Lqs1Z3aElo8g";
+  var KEY="sb_publishable_XI3OnyWyLU67DwctON2Ohg_kEQ19YnE";
   var TOKEN=location.hash.slice(1).trim().toLowerCase(), app=document.getElementById("app");
   function el(tag, texto, classe){ var e=document.createElement(tag); e.textContent=texto; if(classe) e.className=classe; return e; }
   function falha(msg){ app.textContent=""; app.appendChild(el("div",msg,"err")); }
