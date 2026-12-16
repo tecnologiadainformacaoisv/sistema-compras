@@ -68,10 +68,13 @@ def pedir(caminho, chave, corpo=None):
 def baixar():
     R.conferir_destino()
     chave = ler_chave()
-    docs, ultimo, TAM = [], "", 40
+    docs, ultimo, TAM, vistos = [], "", 40, set()
     while True:
-        filtro = "&path=gt." + urllib.parse.quote('"' + ultimo + '"', safe="") if ultimo else ""
+        filtro = "&path=gt." + urllib.parse.quote(ultimo, safe="") if ultimo else ""   # sem aspas: entrariam no valor
         lote = pedir(f"docs?select=path,dados,atualizado_em&order=path&limit={TAM}{filtro}", chave)
+        if any(d["path"] in vistos for d in lote):   # sem isto, uma página repetida vira laço sem fim
+            raise RuntimeError("O banco repetiu documentos entre páginas. Nada foi gravado.")
+        vistos.update(d["path"] for d in lote)
         docs += lote
         if len(lote) < TAM:
             break
