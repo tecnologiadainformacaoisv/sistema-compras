@@ -41,6 +41,8 @@ def guardar_chave():
     chave = getpass.getpass("Cole a chave secreta do projeto Compras (não aparece na tela) e tecle Enter: ").strip()
     if not (chave.startswith("sb_secret_") or chave.startswith("eyJ")):
         sys.exit("Isso não parece a chave secreta (começa com sb_secret_ ou eyJ). Nada foi guardado.")
+    if chave.count("sb_secret_") > 1 or len(chave.split()) > 1 or (chave.startswith("sb_secret_") and len(chave) > 60):
+        sys.exit("A chave parece ter sido colada mais de uma vez. Nada foi guardado: rode de novo e cole uma vez só.")
     CHAVE.parent.mkdir(parents=True, exist_ok=True)
     CHAVE.write_bytes(_dpapi(chave.encode(), True))
     print(f"Chave guardada, cifrada, em {CHAVE}")
@@ -100,6 +102,8 @@ def anotar(msg):
         f.write(f"{datetime.now():%d/%m/%Y %H:%M} {msg}\n")
 
 if __name__ == "__main__":
+    if sys.argv[1:] not in ([], ["--guardar-chave"]):   # chave na linha de comando fica no histórico do terminal
+        sys.exit("Não escreva a chave no comando. Rode só: python scripts/baixar-backup.py --guardar-chave")
     if "--guardar-chave" in sys.argv:
         guardar_chave()
         sys.exit()
