@@ -100,7 +100,8 @@
     try {
       falhas = 0;
       resumo = (await window.ISVCompras.resumoTI()) || resumo;
-      var contas = resumo.contas || [];
+      var ap = await db.doc("ti/apelidos").get(), nomes = (ap.exists && ap.data().nomes) || {};
+      var contas = (resumo.contas || []).map(function (c) { return nomes[c.id] ? Object.assign({}, c, { nome: nomes[c.id] }) : c; });
       var porConta = await Promise.all(contas.map(async function (c) {
         var r = await Promise.all([lista("pedidos/" + c.id + "/lista"), lista("uso/" + c.id + "/dias"), lista("pedidos/" + c.id + "/conferencia")]);
         return { c: c, pedidos: r[0], dias: r[1], conf: r[2] };
