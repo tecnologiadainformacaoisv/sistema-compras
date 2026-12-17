@@ -30,6 +30,13 @@
 7. 💡 `docs/documentacao-tecnica.md`: incluir a área `ti/`, os apelidos e a ordem da aba Equipe.
 8. 💡 Comparar `obs` dos itens (JS e SQL); desempate pela data da 1ª resposta. Conferir se os ajustes de manual de 03/12 foram todos feitos (não conferido).
 
+## Avisos da revisão de 17/12 (só leitura, não reproduzidos; corrigir com OK)
+- 🟡 `index.html` (~1068): `ti/apelidos` é regravado inteiro a partir da memória; duas edições seguidas ou duas abas podem apagar apelido. Reler antes de gravar.
+- 🟡 `js/acompanhamento.js` (~103 e ~289): o apelido vai para o CSV no lugar do nome, embora a tela diga que só a TI o vê.
+- 🟡 Cópia manual feita por dona que não é a TI sai sem `ti/`, `uso/` e `acesso/` e não avisa.
+- 💡 `scripts/baixar-backup.py`: aplicar `.strip()` na chave vinda do ambiente (pode vazar no log) e recusar a chave antiga colada em dobro.
+- 💡 LGPD: o `CLAUDE.md` e a documentação trazem identificação da TI, contra a regra do próprio projeto.
+
 ## Armadilhas
 - Push: `gh auth switch -u tecnologiadainformacaoisv`, `git push`, depois `gh auth switch -u henrique-carvalho-dev`.
 - Deploy do GitHub Pages leva alguns minutos; conferir o rodapé com `curl "...?x=$RANDOM"`. O número da versão vem dentro de `<b>`: buscar por `id="versao"` na linha toda.
