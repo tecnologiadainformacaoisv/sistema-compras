@@ -1,37 +1,38 @@
-# Última sessão (16/12/2026)
+# Última sessão (17/12/2026)
 
 > Gerado pelo comando `/registrar`. Sobrescrito a cada registro; o histórico fica no Git. Sem dados pessoais (o repositório é público): nomes, e-mails e telefones ficam na memória local.
 
 ## Estado agora
-- **Produção: versão 1.10.0** (16/12/2026) em `https://compras.institutosaovicente.com.br/`, conferida no rodapé.
-- Branch `master`, enviada ao GitHub até `8c6f8e1`. O commit de documentação deste registro fica local.
-- Banco: 6 contas; 1 pedido no sistema (de teste, SC-20261207-JV9Q). Um assistente começou a testar como solicitante na tarde de 16/12.
+- **Produção: versão 1.10.0** (16/12/2026) em `https://compras.institutosaovicente.com.br/`, rodapé conferido em 17/12.
+- Branch `master`, enviada ao GitHub até `8c6f8e1`. Os commits de documentação ficam locais.
+- Banco: 16,5 MB de 500; 6 contas; **2 pedidos**: SC-20261207-JV9Q (teste) e SC-20261216-6S35 (mensal, criado na conta de solicitante usada em teste e marcado "em análise" em 16/12; prazo 28/12; não confirmado se é real).
+- Backup: último OK em 16/12; próxima execução em 21/12 às 10h.
 
 ## Feito nesta sessão
-- **1.9.3 e 1.9.4:** especificação na planilha do fornecedor, aviso de fornecedor repetido no mapa, manual do Assistente; chave pública antiga trocada pela publishable.
-- **Backup automático:** `scripts/baixar-backup.py` na tarefa semanal do Windows (segunda, 10h).
-- **1.10.0:** aba Equipe agrupada por Gestão, Assistentes e Solicitantes; apelidos que só a TI vê e edita (`ti/apelidos`), usados também no Acompanhamento. Migration `supabase/migrations/20261216_012_apelidos_ti.sql` aplicada.
-- **Contas:** excluídas 3 sem uso (com cópia de segurança antes) e incluído um convite de solicitante para tirar a etiqueta "Fora da lista".
-- **Teste:** a aba Equipe foi testada com `window.claude` falso no Chrome headless (`file://`), com e sem TI. A gravação do apelido em produção ainda não foi confirmada.
+- Só conferência, sem mudança de código nem de banco.
+- Gravação do apelido (`ti/apelidos`) em produção confirmada (16/12).
+- `docs/documentacao-tecnica.md` conferido: não cita a área `ti/` nem os apelidos.
 
 ## Decisões
 - Uma conta por pessoa e uma única de TI; as contas de solicitante usadas em teste ficam.
 - O Acompanhamento é para usuários reais; as contas de teste só serão marcadas "É teste" depois.
 - Backup: automático no Windows e cópia manual pelo sistema, os dois toda segunda. Sem solução no Google nem banco novo até existir uma infraestrutura própria.
 - Itens corrigidos depois de pedido de compra: deixar como está por um tempo.
-- Todos os pedidos do mês já foram feitos; agora só se espera emergencial.
+- Todos os pedidos do mês já foram feitos (dito em 16/12); agora só se espera emergencial.
 
 ## Pendências (por prioridade)
-1. **Pedido de teste SC-20261207-JV9Q:** apagar (33 registros) depois que o teste terminar, com OK do usuário. Manter cadastros e certidões dos fornecedores.
-2. 🟡 **Contatos dos 3 fornecedores cadastrados são de contas da equipe.** Corrigir antes de um pedido real (pedir à gestora).
-3. **Gestora:** endereços de entrega de CEO e Epidemiologia de Orós; uma nota fiscal real de exemplo.
-4. **Backup:** em 21/12 conferir `dados/backups/backup.log` (primeira segunda da tarefa) e fazer a cópia manual. Restauração nunca testada no Supabase real.
-5. `docs/documentacao-tecnica.md`: conferir se cita a área `ti/` e a ordem da aba Equipe.
-6. 💡 Comparar `obs` dos itens (JS e SQL); desempate pela data da 1ª resposta. Conferir se os ajustes de manual de 03/12 foram todos feitos.
+1. 🟡 **SC-20261216-6S35:** o usuário confirmar se é teste ou real. Não apagar sem essa resposta.
+2. **Pedido de teste SC-20261207-JV9Q:** apagar (33 registros na contagem de 16/12; recontar) depois que o teste terminar, com OK do usuário. Manter cadastros e certidões dos fornecedores.
+3. 🟡 **Contatos dos 3 fornecedores cadastrados são de contas da equipe ou do setor.** Corrigir antes de uma cotação real (pedir à gestora).
+4. 🟡 **Gestora:** endereços de entrega de CEO e Epidemiologia de Orós (desde 10/12); uma nota fiscal real de exemplo.
+5. **Backup:** em 21/12 conferir `dados/backups/backup.log` e fazer a cópia manual. Restauração nunca testada no Supabase real.
+6. **Tráfego do Supabase:** 2,9 de 5 GB em 16/12, ciclo até 02/01/2027; conferir no painel.
+7. 💡 `docs/documentacao-tecnica.md`: incluir a área `ti/`, os apelidos e a ordem da aba Equipe.
+8. 💡 Comparar `obs` dos itens (JS e SQL); desempate pela data da 1ª resposta. Conferir se os ajustes de manual de 03/12 foram todos feitos (não conferido).
 
 ## Armadilhas
 - Push: `gh auth switch -u tecnologiadainformacaoisv`, `git push`, depois `gh auth switch -u henrique-carvalho-dev`.
-- Deploy do GitHub Pages leva alguns minutos; conferir o rodapé com `curl "...?x=$RANDOM"`.
+- Deploy do GitHub Pages leva alguns minutos; conferir o rodapé com `curl "...?x=$RANDOM"`. O número da versão vem dentro de `<b>`: buscar por `id="versao"` na linha toda.
 - `js/supabase-adapter.js` está em CRLF; em scripts Python, ler com `newline=''`.
 - O registro de "envio" de cotação mostra só o clique, não a entrega: conferir o e-mail do cadastro antes de afirmar quem recebeu.
 - "Último login" não é o último uso (a sessão fica aberta).
@@ -45,6 +46,6 @@
 - Não sugerir nem lembrar o `/encerrar`.
 
 ## Como retomar
-1. Perguntar se o teste terminou; se sim, apagar o pedido de teste com OK.
-2. Ver se a gestora mandou os endereços; se sim, preencher `DADOS_NF`.
-3. Se for segunda ou depois de 21/12, conferir o `backup.log`.
+1. Perguntar se o 6S35 é real e se o teste terminou; apagar pedidos de teste só com OK.
+2. Ver se a gestora mandou endereços e contatos; se sim, preencher `DADOS_NF`.
+3. Em 21/12 ou depois, conferir o `backup.log`.
