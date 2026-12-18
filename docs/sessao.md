@@ -31,6 +31,11 @@
 10. 💡 Comparar `obs` dos itens (JS e SQL); desempate pela data da 1ª resposta. Conferir se os ajustes de manual de 03/12 foram todos feitos.
 11. 💡 LGPD: o `CLAUDE.md` e a documentação trazem identificação da TI, contra a regra do próprio projeto.
 
+## Avisos da revisão de 18/12 (só leitura, não reproduzidos; corrigir com OK)
+- 🟡 `js/acompanhamento.js` (~105 e ~291): o mapa `reais` é `{}` comum; uma célula "constructor" ou "toString" quebraria o CSV. Usar `Object.create(null)`. Apelidos iguais se sobrescrevem e um apelido igual a outro texto da tabela troca a célula; impedir apelido duplicado na gravação ou limitar a troca às colunas de nome.
+- 🟡 `index.html` (~1113): o aviso de cópia incompleta usa `apelidos`, preenchido de forma assíncrona; se a TI baixar antes de terminar, o aviso sai por engano.
+- 💡 No CSV, sem nome entra o e-mail (`c.nome || c.email`); conferir se é o desejado.
+
 ## Armadilhas
 - Push: `gh auth switch -u tecnologiadainformacaoisv`, `git push`, depois `gh auth switch -u henrique-carvalho-dev`.
 - Deploy do GitHub Pages leva alguns minutos; conferir o rodapé com `curl "...?x=$RANDOM"`. O número da versão vem dentro de `<b>`: buscar por `id="versao"` na linha toda.
