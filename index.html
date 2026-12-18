@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.10.1</b> · atualizada em 18/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.10.2</b> · atualizada em 18/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -454,7 +454,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="libs/supabase.min.js"></script>
 <script src="js/supabase-adapter.js?v=1.9.4"></script>
-<script src="js/acompanhamento.js?v=1.10.0"></script>
+<script src="js/acompanhamento.js?v=1.10.2"></script>
 <script>
 (() => {
 const TIPOS = ["Emergencial","Mensal","Quinzenal","Semanal","Cotação para compra futura"];
@@ -1110,7 +1110,7 @@ async function baixarBackup(){
     const blob=new Blob([JSON.stringify(corpo)],{type:"application/json"});
     await downloads.save({filename:`backup-compras-isv-${agora.slice(0,10)}.json`, data:blob});
     let registrou=true; try{ await db.doc("config/backup").set({em:agora, porNome:meuNome||"", docs:R.docs.length, bytes:blob.size}); }catch(e){ registrou=false; }
-    backupMsg(`Cópia baixada: ${R.docs.length} documentos, ${(blob.size/1048576).toFixed(1)} MB.${registrou?"":" Não foi possível registrar a data da cópia no sistema."}`); toast("Cópia dos dados baixada");
+    backupMsg(`Cópia baixada: ${R.docs.length} documentos, ${(blob.size/1048576).toFixed(1)} MB.${apelidos?"":" ATENÇÃO: cópia incompleta, sem os dados da TI (apelidos, uso e acesso). Para a cópia completa, a TI deve baixá-la."}${registrou?"":" Não foi possível registrar a data da cópia no sistema."}`); toast("Cópia dos dados baixada");
   }catch(e){ backupMsg("Não foi possível gerar a cópia. Tente de novo; se repetir, avise o desenvolvimento."); }
   finally{ backupOcupado=false; const b=$("#backupBaixar"); if(b) b.disabled=false; }
 }

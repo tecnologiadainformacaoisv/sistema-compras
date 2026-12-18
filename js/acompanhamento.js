@@ -93,7 +93,7 @@
   });
 
   async function lista(c) { try { var q = await db.collection(c).get(); return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); } catch (e) { falhas++; return []; } }
-  var falhas = 0;
+  var falhas = 0, reais = {};
 
   async function carregar() {
     sec.innerHTML = '<div class="hint">Carregando…</div>';
@@ -101,7 +101,8 @@
       falhas = 0;
       resumo = (await window.ISVCompras.resumoTI()) || resumo;
       var ap = await db.doc("ti/apelidos").get(), nomes = (ap.exists && ap.data().nomes) || {};
-      var contas = (resumo.contas || []).map(function (c) { return nomes[c.id] ? Object.assign({}, c, { nome: nomes[c.id] }) : c; });
+      reais = {};
+      var contas = (resumo.contas || []).map(function (c) { if (!nomes[c.id]) return c; reais[nomes[c.id]] = c.nome || c.email; return Object.assign({}, c, { nome: nomes[c.id] }); });
       var porConta = await Promise.all(contas.map(async function (c) {
         var r = await Promise.all([lista("pedidos/" + c.id + "/lista"), lista("uso/" + c.id + "/dias"), lista("pedidos/" + c.id + "/conferencia")]);
         return { c: c, pedidos: r[0], dias: r[1], conf: r[2] };
@@ -287,7 +288,7 @@
 
   // todas as tabelas da tela num arquivo só (abre no Excel)
   async function csv() {
-    var cel = function (t) { if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cel = function (t) { t = reais[t] || t; if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var linhas = [];
     sec.querySelectorAll(".panel").forEach(function (p) {
       var t = p.querySelector("table"); if (!t) return;
