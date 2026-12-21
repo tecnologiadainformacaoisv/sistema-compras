@@ -102,7 +102,7 @@
       resumo = (await window.ISVCompras.resumoTI()) || resumo;
       var ap = await db.doc("ti/apelidos").get(), nomes = (ap.exists && ap.data().nomes) || {};
       reais = Object.create(null);
-      var contas = (resumo.contas || []).map(function (c) { if (!nomes[c.id]) return c; reais[nomes[c.id]] = c.nome || c.email; return Object.assign({}, c, { nome: nomes[c.id] }); });
+      var contas = (resumo.contas || []).map(function (c) { if (!nomes[c.id]) return c; reais[nomes[c.id]] = (nomes[c.id] in reais) ? null : (c.nome || c.email); return Object.assign({}, c, { nome: nomes[c.id] }); });
       var porConta = await Promise.all(contas.map(async function (c) {
         var r = await Promise.all([lista("pedidos/" + c.id + "/lista"), lista("uso/" + c.id + "/dias"), lista("pedidos/" + c.id + "/conferencia")]);
         return { c: c, pedidos: r[0], dias: r[1], conf: r[2] };
@@ -136,7 +136,7 @@
   function tabela(titulo, cab, linhas, vazio, nota) {
     return '<div class="panel" style="gap:10px"><h3>' + titulo + "</h3>" + (nota ? '<span class="hint">' + nota + "</span>" : "")
       + (linhas.length ? '<div class="tbl-wrap"><table><thead><tr>' + cab.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>"
-        + linhas.map(function (l) { return "<tr>" + l.map(function (c) { return c && c.html ? '<td class="acao">' + c.html + "</td>" : c && c.ruim ? '<td class="ruim">' + esc(c.ruim) + "</td>" : "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("")
+        + linhas.map(function (l) { return "<tr>" + l.map(function (c) { return c && c.pessoa !== undefined ? '<td data-pessoa="1">' + esc(c.pessoa) + "</td>" : c && c.html ? '<td class="acao">' + c.html + "</td>" : c && c.ruim ? '<td class="ruim">' + esc(c.ruim) + "</td>" : "<td>" + esc(c) + "</td>"; }).join("") + "</tr>"; }).join("")
         + "</tbody></table></div>" : '<span class="hint">' + vazio + "</span>") + "</div>";
   }
 
@@ -192,7 +192,7 @@
     var previstos = (resumo.previstos || []).filter(function (e) { return fora.previstos.indexOf(e) < 0; });
     var botaoFora = function (ch, rotulo) { return { html: '<button type="button" class="btn ghost" data-fora="' + esc(ch) + '">' + rotulo + "</button>" }; };
     var excluidos = dados.porConta.filter(function (x) { return fora.contas.indexOf(x.c.id) >= 0; }).map(function (x) {
-      return [x.c.nome || x.c.email, "conta", botaoFora("contas:" + x.c.id, "Voltar a contar")]; })
+      return [{ pessoa: x.c.nome || x.c.email }, "conta", botaoFora("contas:" + x.c.id, "Voltar a contar")]; })
       .concat(dados.pedidos.filter(function (p) { return fora.pedidos.indexOf(p.id) >= 0; }).map(function (p) {
         return [p.protocolo, "pedido", botaoFora("pedidos:" + p.id, "Voltar a contar")]; }));
     var ativos = P.filter(function (p) { return p.diasAtivos; });
@@ -238,7 +238,7 @@
 
       + tabela("Pessoas", ["Nome", "Perfil", "Último login", "Último uso", "Dias", "Sessões", "Tempo ativo", "Tela mais usada", "Aparelho", "Versão", ""],
         P.slice().sort(function (a, b) { return b.seg - a.seg; }).map(function (p) {
-          return [p.c.nome || p.c.email, { owner: "gestão", admin: "assistente", interact: "solicitante" }[p.c.nivel] || p.c.nivel, dataHora(p.c.login), dataHora(p.ultimo),
+          return [{ pessoa: p.c.nome || p.c.email }, { owner: "gestão", admin: "assistente", interact: "solicitante" }[p.c.nivel] || p.c.nivel, dataHora(p.c.login), dataHora(p.ultimo),
             p.diasAtivos, p.sessoes, tempo(p.seg), p.top || "—", p.aparelho || "—", p.versao || "—", botaoFora("contas:" + p.c.id, "É teste")]; }), "Nenhuma conta.")
       + tabela("Tempo por tela", ["Tela", "Tempo", "Parte do total"], Object.keys(telas).sort(function (a, b) { return telas[b] - telas[a]; }).map(function (t) {
         return [t, tempo(telas[t]), pct(telas[t], seg)]; }), "Sem tempo registrado ainda.")
@@ -254,7 +254,7 @@
       + kpi(pct(cotados.filter(function (x) { return x.resp >= 3; }).length, cotados.length), "pedidos com 3 ou mais cotações")
       + kpi(Q.filter(function (x) { return x.alertas.length; }).length, "pedidos com alerta", Q.some(function (x) { return x.alertas.length; })) + "</div>"
       + tabela("Pedidos", ["Protocolo", "Unidade", "Criado", "Por", "Situação", "Responsável", "Enviado a", "Cotações", "Alertas", ""], Q.map(function (x) {
-        return [x.p.protocolo, x.p.unidade, data(x.p.criadoEm), x.p.quem, SITUACAO[x.st] || x.st, x.p.a.responsavel || "—", x.forn, x.resp, x.alertas.length ? { ruim: x.alertas.join("; ") } : "—", botaoFora("pedidos:" + x.p.id, "É teste")]; }), "Nenhum pedido no período.")
+        return [x.p.protocolo, x.p.unidade, data(x.p.criadoEm), { pessoa: x.p.quem }, SITUACAO[x.st] || x.st, x.p.a.responsavel || "—", x.forn, x.resp, x.alertas.length ? { ruim: x.alertas.join("; ") } : "—", botaoFora("pedidos:" + x.p.id, "É teste")]; }), "Nenhum pedido no período.")
 
       + "<h3>Fornecedores e links</h3><div class=\"kpis\">" + kpi(L.length, "links criados") + kpi(pct(abertos, L.length), "abriram o link")
       + kpi(pct(respondidos, L.length), "responderam pelo link") + kpi(dur(media(L.map(function (x) { return x.t; }).filter(function (v) { return v != null; }))), "tempo até responder")
@@ -267,7 +267,7 @@
       + "<h3>Saúde técnica</h3><div class=\"kpis\">" + kpi(mb.toFixed(0) + " MB", "banco, de 500 MB", mb > 400) + kpi(resumo.docs, "documentos")
       + kpi(diasBackup == null ? "nunca" : diasBackup + " dia(s)", "desde a última cópia de segurança", diasBackup == null || diasBackup > 7)
       + kpi(erros.length, "erros de tela no período", erros.length) + "</div>"
-      + tabela("Erros de tela", ["Quando", "Quem", "Mensagem"], erros.slice(0, 30).map(function (x) { return [dataHora(x.e.em), x.q, x.e.m]; }), "Nenhum erro registrado.")
+      + tabela("Erros de tela", ["Quando", "Quem", "Mensagem"], erros.slice(0, 30).map(function (x) { return [dataHora(x.e.em), { pessoa: x.q }, x.e.m]; }), "Nenhum erro registrado.")
       + (excluidos.length ? tabela("Fora da contagem (teste)", ["Nome ou protocolo", "Tipo", ""], excluidos, "") : "")
       + '<span class="hint">Tráfego de saída e logs ficam no <a href="https://supabase.com/dashboard/project/cmvhbcmolvolxoperdin" target="_blank" rel="noopener">painel do Supabase</a>.</span>';
 
@@ -288,12 +288,12 @@
 
   // todas as tabelas da tela num arquivo só (abre no Excel)
   async function csv() {
-    var cel = function (t) { t = reais[t] || t; if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cel = function (t, pessoa) { if (pessoa) t = reais[t] || t; if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var linhas = [];
     sec.querySelectorAll(".panel").forEach(function (p) {
       var t = p.querySelector("table"); if (!t) return;
       linhas.push(cel(p.querySelector("h3").textContent));
-      t.querySelectorAll("tr").forEach(function (tr) { linhas.push(Array.from(tr.children).filter(function (c) { return !c.querySelector("button") && c.textContent; }).map(function (c) { return cel(c.textContent); }).join(";")); });
+      t.querySelectorAll("tr").forEach(function (tr) { linhas.push(Array.from(tr.children).filter(function (c) { return !c.querySelector("button") && c.textContent; }).map(function (c) { return cel(c.textContent, c.hasAttribute("data-pessoa")); }).join(";")); });
       linhas.push("");
     });
     var d = await C.use("downloads");
