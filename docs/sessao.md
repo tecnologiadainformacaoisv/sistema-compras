@@ -23,6 +23,8 @@
 - Aguardar a resposta da gestora sobre novas características antes de começar qualquer coisa nova.
 - Mantidas as decisões anteriores: uma conta por pessoa e uma única de TI; backup automático toda segunda (regra de 21/12: cópia manual só se o `backup.log` falhar; uma cópia mensal fora do computador); itens corrigidos depois de pedido de compra ficam como estão; o Acompanhamento é para usuários reais.
 
+- **Escalonamento para outros municípios:** a gestora sugeriu; a diretoria vai avaliar (envolve gasto, vai demorar). Decidido só registrar, sem fazer nada. Detalhes em `CLAUDE.md` (pendências que duram) e na memória local.
+
 ## Pendências (por prioridade)
 1. 🟡 **Gestora:** resposta sobre as novas características (aguardar); endereços de entrega de CEO e Epidemiologia de Orós (desde 10/12); uma nota fiscal real de exemplo.
 2. 🟡 **Contatos dos 3 fornecedores cadastrados** são de contas da equipe ou do setor. Corrigir antes de uma cotação real (pedir à gestora).

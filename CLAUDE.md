@@ -57,4 +57,5 @@ Fontes em `docs/manuais/fonte/`; `gerar.py` (PDF) e `gerar_docx.py` (Word, Pytho
 - Gestora: os dois endereços de Orós e uma nota fiscal real de exemplo (conferir contrato na nota).
 - 💤 Adiado: itens corrigidos depois de pedido de compra, exceção de teto ou recebimento continuam valendo.
 - 🟡 O mapa aberto não se redesenha quando outro usuário muda o fornecedor (de propósito: apagaria texto em digitação).
+- 🔭 **Escalonamento (em avaliação, decisão da diretoria; sem prazo):** liberar para outros municípios. Nada feito. Plano combinado em 21/12: ver memória `escalonamento-municipios`. Resumo: Supabase Pro em organização própria; anexos no Storage; tempo real no lugar da consulta a cada 20 s; ambiente de teste separado; dados separados por município (RLS), acesso só por convite, limite nos links públicos do fornecedor, auditoria externa; piloto com um município. Domínio: `compras.` já é CNAME do GitHub Pages (oficial), sem migrar; só mudar se o repositório virar privado.
 - 💡 Comparar `obs` dos itens (JS e SQL); desempate pela data da 1ª resposta.
