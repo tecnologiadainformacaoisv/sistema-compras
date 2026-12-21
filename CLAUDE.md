@@ -10,7 +10,7 @@
 
 Sistema de solicitações de compras do Instituto São Vicente (ISV; Orós, Lavras da Mangabeira e sede): pedido da unidade, cotação, mapa, homologação, pedido de compra, recebimento, nota fiscal e relatório. TI responsável: Henrique. Dona do sistema: Coordenação de Suprimentos.
 
-- **Produção: 1.10.2** (18/12/2026) em `https://compras.institutosaovicente.com.br/` (GitHub Pages).
+- **Produção: 1.10.3** (21/12/2026) em `https://compras.institutosaovicente.com.br/` (GitHub Pages).
 - Página única `index.html` (HTML + CSS + JS, sem build). `js/supabase-adapter.js` implementa `window.claude.use(...)` sobre o Supabase (documentos na tabela `docs`, login por link no e-mail). `js/acompanhamento.js` é a aba da TI. `cotacao.html` e `pedido.html` são as páginas públicas do fornecedor.
 - Documentação completa (regras, perfis, modelo de dados): `docs/documentacao-tecnica.md`.
 - Comandos e agentes em `~/.claude/`; padrões comuns em `../shared/` e `../_ux-design/`. **Não ler as pastas de outros projetos** (`projeto-*`, `pessoal-*`) sem pedido.
