@@ -444,7 +444,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
   modal.addEventListener("click",function(e){ if(e.target===modal){ var r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) modal.close(); } });
 })();
 </script>
-<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.10.2</b> · atualizada em 18/12/2026</footer>
+<footer id="versao" style="text-align:center;padding:18px 16px 28px;font-size:12px;color:var(--muted)">Compras - ISV · versão <b>1.10.3</b> · atualizada em 21/12/2026</footer>
 
 <div id="drawerRoot"></div>
 <div id="mapaRoot"></div>
@@ -454,7 +454,7 @@ table.cmp thead th{position:sticky;top:0;z-index:1}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="libs/supabase.min.js"></script>
 <script src="js/supabase-adapter.js?v=1.9.4"></script>
-<script src="js/acompanhamento.js?v=1.10.2"></script>
+<script src="js/acompanhamento.js?v=1.10.3"></script>
 <script>
 (() => {
 const TIPOS = ["Emergencial","Mensal","Quinzenal","Semanal","Cotação para compra futura"];
@@ -497,6 +497,7 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; cle
 
 let db=null, user=null, assets=null, downloads=null, myId=null, canAdmin=false, canWrite=null, meuNome="", souDona=false;
 let equipe=[], equipeRascunho=null, pessoas=[], gestores=[], gestoresRascunho=null;
+let apelidosPronto=Promise.resolve();
 let apelidos=null; // só a TI: {uid: apelido}; null = esta conta não é a TI
 const souGestao = () => souDona || (!!myId && gestores.includes(myId));
 let fornecedores=[], envioUI={pid:null, fid:"", msg:null}, fornEditId=null, fornDel=null;
@@ -1069,6 +1070,8 @@ async function renderEquipe(){
     const id=inp.dataset.ap, v=inp.value.trim();
     try{
       const d=await db.doc("ti/apelidos").get(), novo={...((d.exists&&d.data().nomes)||{})};
+      const igual=Object.keys(perf).concat(Object.keys(novo)).find(o=>o!==id&&(novo[o]||nomeReal(o)).toLowerCase()===v.toLowerCase());
+      if(v&&igual){ toast("Esse apelido já é de outra pessoa. Use outro."); inp.value=apelidos[id]||""; return; }
       if(v) novo[id]=v; else delete novo[id];
       await db.doc("ti/apelidos").set({nomes:novo}); apelidos=novo; el.querySelector(`[data-nome="${CSS.escape(id)}"]`).textContent=nomeVisto(id); toast("Apelido salvo"); }
     catch(e){ toast("Não foi possível salvar o apelido."); }
@@ -1103,6 +1106,7 @@ async function baixarBackup(){
   if(!db.exportar){ toast("Cópia indisponível neste ambiente"); return; }
   backupOcupado=true; $("#backupBaixar").disabled=true; backupMsg("Lendo os dados…");
   try{
+    await apelidosPronto;   // sem isto, a TI que baixa logo ao abrir levaria o aviso de cópia incompleta por engano
     const R=await db.exportar(n=>backupMsg(`Lendo os dados… ${n} documentos`));
     if(!R.docs.length) throw new Error("vazio");
     const agora=new Date().toISOString();
@@ -3805,7 +3809,8 @@ resetForm();
   // registra que esta pessoa abriu a página (para aparecer na aba Equipe)
   if(myId){ try{ const hoje=new Date().toISOString().slice(0,10); const ref=db.doc("pessoas/"+myId); const d=await ref.get(); if(!d.exists || d.data().ultimoAcesso!==hoje) await ref.set({ultimoAcesso:hoje, primeiroAcesso:(d.exists&&d.data().primeiroAcesso)||hoje}); }catch(e){} }
   if(souDona && window.ISVCompras && window.ISVCompras.resumoTI){
-    try{ if(await window.ISVCompras.resumoTI()){ const d=await db.doc("ti/apelidos").get(); apelidos=(d.exists&&d.data().nomes)||{}; if(tab==="equipe") renderEquipe(); } }catch(e){}
+    apelidosPronto=(async()=>{ try{ if(await window.ISVCompras.resumoTI()){ const d=await db.doc("ti/apelidos").get(); apelidos=(d.exists&&d.data().nomes)||{}; if(tab==="equipe") renderEquipe(); } }catch(e){} })();
+    await apelidosPronto;
   }
   if(souDona){
     db.collection("pessoas").onSnapshot(snap=>{ pessoas=snap.docs.map(d=>({id:d.id, ...d.data()})); if(tab==="equipe") renderEquipe(); }, ()=>{});

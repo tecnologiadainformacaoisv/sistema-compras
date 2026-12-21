@@ -93,7 +93,7 @@
   });
 
   async function lista(c) { try { var q = await db.collection(c).get(); return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); } catch (e) { falhas++; return []; } }
-  var falhas = 0, reais = {};
+  var falhas = 0, reais = Object.create(null);
 
   async function carregar() {
     sec.innerHTML = '<div class="hint">Carregando…</div>';
@@ -101,7 +101,7 @@
       falhas = 0;
       resumo = (await window.ISVCompras.resumoTI()) || resumo;
       var ap = await db.doc("ti/apelidos").get(), nomes = (ap.exists && ap.data().nomes) || {};
-      reais = {};
+      reais = Object.create(null);
       var contas = (resumo.contas || []).map(function (c) { if (!nomes[c.id]) return c; reais[nomes[c.id]] = c.nome || c.email; return Object.assign({}, c, { nome: nomes[c.id] }); });
       var porConta = await Promise.all(contas.map(async function (c) {
         var r = await Promise.all([lista("pedidos/" + c.id + "/lista"), lista("uso/" + c.id + "/dias"), lista("pedidos/" + c.id + "/conferencia")]);
