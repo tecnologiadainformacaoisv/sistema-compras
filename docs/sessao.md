@@ -6,7 +6,7 @@
 - **Produção: versão 1.10.4** (21/12/2026) em `https://compras.institutosaovicente.com.br/`, enviada ao GitHub (`5abf98d`); rodapé 1.10.4 conferido no ar. O rodapé no ar não foi conferido depois do push (deploy leva alguns minutos).
 - Branch `master`, árvore limpa; só o commit deste registro fica local até o próximo push.
 - Banco: sem consulta (conector `supabase-compras` não autorizado). Último estado conhecido: 88 documentos no backup de hoje (eram 66 em 16/12); 16,5 MB de 500 em 16/12.
-- Backup: automático rodado à mão em 21/12 às 09:40, OK: 88 documentos, 4,1 MB. A tarefa agendada de 21/12 às 10h ainda ia rodar. Cópia manual da aba Equipe: não feita.
+- Backup: automático rodado à mão em 21/12 às 09:40, OK: 88 documentos, 4,1 MB. A tarefa agendada de 21/12 às 10h ainda ia rodar. Cópia manual feita pelo usuário às 09:41 (mesmos 88 documentos); ambas em `dados/backups/`.
 
 ## Feito nesta sessão
 - **1.10.3** (`js/acompanhamento.js`, `index.html`), os 3 avisos da revisão de 18/12:
@@ -21,12 +21,12 @@
 ## Decisões
 - **SC-20261216-6S35:** fica como está, sem alterar nem apagar. Deixou de ser pendência.
 - Aguardar a resposta da gestora sobre novas características antes de começar qualquer coisa nova.
-- Mantidas as decisões anteriores: uma conta por pessoa e uma única de TI; backup automático e manual toda segunda; itens corrigidos depois de pedido de compra ficam como estão; o Acompanhamento é para usuários reais.
+- Mantidas as decisões anteriores: uma conta por pessoa e uma única de TI; backup automático toda segunda (regra de 21/12: cópia manual só se o `backup.log` falhar; uma cópia mensal fora do computador); itens corrigidos depois de pedido de compra ficam como estão; o Acompanhamento é para usuários reais.
 
 ## Pendências (por prioridade)
 1. 🟡 **Gestora:** resposta sobre as novas características (aguardar); endereços de entrega de CEO e Epidemiologia de Orós (desde 10/12); uma nota fiscal real de exemplo.
 2. 🟡 **Contatos dos 3 fornecedores cadastrados** são de contas da equipe ou do setor. Corrigir antes de uma cotação real (pedir à gestora).
-3. **Backup:** fazer a cópia manual na aba Equipe e conferir `dados/backups/backup.log` depois das 10h. Restauração nunca testada no Supabase real.
+3. **Backup:** conferir `dados/backups/backup.log` às segundas; cópia manual só se falhar; cópia mensal fora do computador (primeira: janeiro). Restauração nunca testada no Supabase real.
 4. **Tráfego do Supabase:** 2,9 de 5 GB em 16/12, ciclo até 02/01/2027. Conferir em Organization > Usage, com o Chrome logado na organização ISV Summit (ou o usuário passa o número).
 5. Conferir no ar o rodapé 1.10.4; testar no navegador o CSV com nome real e a recusa de apelido repetido.
 6. **Pedido de teste SC-20261207-JV9Q:** apagar só com OK do usuário, depois que o teste terminar.
@@ -53,5 +53,5 @@
 
 ## Como retomar
 1. Ver se a gestora respondeu sobre as novas características, os endereços e os contatos; se sim, planejar com ela e preencher `DADOS_NF`.
-2. Conferir o rodapé 1.10.4 no ar, o `backup.log` e fazer a cópia manual da aba Equipe.
+2. Conferir o `backup.log` (cópia manual só se falhar).
 3. Conferir o tráfego do Supabase com o Chrome na conta certa.
