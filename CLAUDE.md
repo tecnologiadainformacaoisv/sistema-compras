@@ -46,7 +46,7 @@ Sistema de solicitações de compras do Instituto São Vicente (ISV; Orós, Lavr
 ## Backup
 
 - Automático: tarefa do Windows "Backup Compras ISV" (segunda, 10h) roda `scripts/baixar-backup.py`; conferir `dados/backups/backup.log`. A chave secreta fica cifrada em `%LOCALAPPDATA%\compras-isv`; nunca em arquivo, chat ou linha de comando.
-- Regra de 21/12: o automático basta toda segunda. A cópia manual (aba Equipe, só donas) só quando o `backup.log` mostrar falha. Uma vez por mês, levar uma cópia para fora do computador (destino à escolha do usuário; não propor Google). Restauração: `scripts/restaurar-backup.py` (só confere; `--aplicar` grava). Nunca testada no Supabase real.
+- Regra de 21/12: o automático basta toda segunda. A cópia manual (aba Equipe, só donas) só quando o `backup.log` mostrar falha. Uma vez por mês, levar uma cópia para fora do computador (destino: subpasta "Backups Compras" dentro da pasta TI da Área de Trabalho, no mesmo computador; não propor Google). Restauração: `scripts/restaurar-backup.py` (só confere; `--aplicar` grava). Nunca testada no Supabase real.
 
 ## Manuais
 
